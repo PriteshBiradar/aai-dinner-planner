@@ -3,8 +3,10 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <meta name="description" content="Aai's Dinner Planner — 100% free offline-first Maharashtrian dinner ideas for Mom in Marathi and English." />
   <title>आईचा डिनर प्लॅनर — Aai's Dinner Planner</title>
   <link rel="manifest" href="manifest.json" />
+  <link rel="icon" type="image/png" href="images/icon-192.png" />
   <meta name="theme-color" content="#B45309" />
   <link rel="stylesheet" href="style.css" />
 </head>
@@ -203,12 +205,14 @@
     </button>
   </nav>
 
-  <script src="dishes.js"></script>
-  <script src="ai-engine.js"></script>
-  <script src="app.js"></script>
+  <script src="dishes.js" defer></script>
+  <script src="ai-engine.js" defer></script>
+  <script src="app.js" defer></script>
   <script>
     if ("serviceWorker" in navigator) {
-      navigator.serviceWorker.register("./sw.js").catch(() => {});
+      window.addEventListener("load", () => {
+        navigator.serviceWorker.register("./sw.js").catch(() => {});
+      });
     }
   </script>
 </body>

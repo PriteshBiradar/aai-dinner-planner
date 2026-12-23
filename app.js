@@ -410,6 +410,15 @@ function createDishCard(dish) {
   const card = document.createElement("article");
   card.className = "dish-card";
   card.innerHTML = `
+    <img
+      class="dish-photo"
+      src="images/${dish.id}.webp"
+      width="320"
+      height="180"
+      loading="lazy"
+      decoding="async"
+      alt="${getDishTitle(dish)}"
+    />
     <div class="dish-top">
       <div>
         <h3 class="dish-title">${getDishTitle(dish)}</h3>

@@ -506,6 +506,16 @@ button:active {
   box-shadow: 0 3px 10px rgba(59, 35, 20, 0.05);
 }
 
+.dish-photo {
+  width: 100%;
+  height: auto;
+  aspect-ratio: 16 / 9;
+  object-fit: cover;
+  border-radius: 12px;
+  display: block;
+  background: var(--soft-bg);
+}
+
 .dish-top {
   display: flex;
   justify-content: space-between;
