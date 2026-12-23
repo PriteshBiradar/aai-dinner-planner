@@ -1,4 +1,4 @@
-const CACHE_NAME = "aai-dinner-v13";
+const CACHE_NAME = "aai-dinner-v14";
 const APP_SHELL = [
   "./",
   "./index.html",
@@ -30,14 +30,16 @@ self.addEventListener("fetch", (event) => {
   if (req.method !== "GET") return;
 
   const url = new URL(req.url);
-  if (url.origin !== self.location.origin) return;
+  const isSameOrigin = url.origin === self.location.origin;
+  const isWikimediaImage = url.hostname.endsWith("wikimedia.org");
+  if (!isSameOrigin && !isWikimediaImage) return;
 
-  // Cache-first for app shell and lazy-loaded dish WebP photos
+  // Cache-first for app shell, local WebP fallbacks, and fetched Wikimedia food photos
   event.respondWith(
     caches.match(req).then((cached) => {
       if (cached) return cached;
       return fetch(req).then((networkRes) => {
-        if (networkRes && networkRes.status === 200) {
+        if (networkRes && (networkRes.status === 200 || networkRes.type === "opaque")) {
           const copy = networkRes.clone();
           caches.open(CACHE_NAME).then((cache) => cache.put(req, copy));
         }

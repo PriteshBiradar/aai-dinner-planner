@@ -245,11 +245,15 @@ const nextStepBtn = document.getElementById("next-step-btn");
 const recipeDataNote = document.getElementById("recipe-data-note");
 
 const FIVE_DAYS_MS = 5 * 24 * 60 * 60 * 1000;
+const SEVEN_DAYS_MS = 7 * 24 * 60 * 60 * 1000;
+const ONLINE_IMG_CACHE_KEY = "aai_online_images_v1";
 let currentLang = localStorage.getItem("aai_lang") || "mr";
 let currentTab = "today";
 let favorites = JSON.parse(localStorage.getItem("aai_favorites") || "[]");
 let tonightPlan = JSON.parse(localStorage.getItem("aai_tonight_plan") || "null");
 let cookHistory = JSON.parse(localStorage.getItem("aai_cook_history") || "{}");
+let onlineImageCache = JSON.parse(localStorage.getItem(ONLINE_IMG_CACHE_KEY) || "null");
+let onlineImageMap = (onlineImageCache && onlineImageCache.map) ? onlineImageCache.map : {};
 let includeRecentDishes = false;
 let currentList = [];
 let pageOffset = 0;
@@ -402,6 +406,10 @@ function toggleFavorite(dishId) {
   renderFavoritesTab();
 }
 
+function getDishImageSrc(dish) {
+  return onlineImageMap[dish.id] || `images/${dish.id}.webp`;
+}
+
 function createDishCard(dish) {
   const isFav = favorites.includes(dish.id);
   const missingList = activeMissingMap ? activeMissingMap[dish.id] : null;
@@ -414,15 +422,18 @@ function createDishCard(dish) {
   }
   const card = document.createElement("article");
   card.className = "dish-card";
+  const localFallback = `images/${dish.id}.webp`;
   card.innerHTML = `
     <div class="dish-photo-wrap">
       <img
         class="dish-photo"
-        src="images/${dish.id}.webp"
+        data-dish-id="${dish.id}"
+        src="${getDishImageSrc(dish)}"
         width="320"
         height="180"
         loading="lazy"
         decoding="async"
+        referrerpolicy="no-referrer"
         alt="${getDishTitle(dish)}"
       />
     </div>
@@ -448,6 +459,12 @@ function createDishCard(dish) {
     </div>
   `;
 
+  const imgEl = card.querySelector(".dish-photo");
+  imgEl.addEventListener("error", () => {
+    if (!imgEl.src.endsWith(localFallback)) {
+      imgEl.src = localFallback;
+    }
+  });
   card.querySelector(".fav-btn").addEventListener("click", () => toggleFavorite(dish.id));
   card.querySelector(".view-steps-btn").addEventListener("click", () => openRecipeModal(dish));
   card.querySelector(".select-dinner-btn").addEventListener("click", () => setTonightPlan(dish));
@@ -1062,9 +1079,98 @@ document.querySelectorAll(".nav-tab").forEach((btn) => {
   btn.addEventListener("click", () => switchTab(btn.getAttribute("data-tab")));
 });
 
+// Online Food Photo Fetcher (100% free Wikimedia batch API, cached for 7 days, instant offline fallback)
+function refreshVisibleDishImages() {
+  document.querySelectorAll("img.dish-photo[data-dish-id]").forEach((img) => {
+    const id = img.getAttribute("data-dish-id");
+    const onlineUrl = onlineImageMap[id];
+    if (onlineUrl && img.src !== onlineUrl) {
+      img.src = onlineUrl;
+    }
+  });
+}
+
+async function fetchOnlineDishPhotos() {
+  if (!navigator.onLine) return;
+  const isFresh =
+    onlineImageCache &&
+    onlineImageCache.ts &&
+    Date.now() - onlineImageCache.ts < SEVEN_DAYS_MS &&
+    Object.keys(onlineImageMap).length >= MAHARASHTRIAN_DISHES.length;
+  if (isFresh) return;
+
+  const wikiDishes = MAHARASHTRIAN_DISHES.filter((d) => d.imageSource && d.imageSource.wiki);
+  const commonsDishes = MAHARASHTRIAN_DISHES.filter((d) => d.imageSource && d.imageSource.commons);
+  const nextMap = { ...onlineImageMap };
+
+  const tasks = [];
+
+  if (wikiDishes.length > 0) {
+    const wikiTitles = wikiDishes.map((d) => d.imageSource.wiki).join("|");
+    const wikiUrl = `https://en.wikipedia.org/w/api.php?action=query&redirects=1&titles=${encodeURIComponent(wikiTitles)}&prop=pageimages&pithumbsize=500&format=json&origin=*`;
+    tasks.push(
+      fetch(wikiUrl)
+        .then((r) => (r.ok ? r.json() : null))
+        .then((data) => {
+          if (!data || !data.query || !data.query.pages) return;
+          const normMap = {};
+          (data.query.normalized || []).forEach((n) => { normMap[n.from] = n.to; });
+          const redirMap = {};
+          (data.query.redirects || []).forEach((r) => { redirMap[r.from] = r.to; });
+          const titleToThumb = {};
+          Object.values(data.query.pages).forEach((p) => {
+            if (p.thumbnail && p.thumbnail.source) {
+              titleToThumb[p.title] = p.thumbnail.source;
+            }
+          });
+          wikiDishes.forEach((d) => {
+            const raw = d.imageSource.wiki;
+            const t1 = normMap[raw] || raw.replace(/_/g, " ");
+            const t2 = redirMap[t1] || t1;
+            if (titleToThumb[t2]) nextMap[d.id] = titleToThumb[t2];
+          });
+        })
+        .catch(() => {})
+    );
+  }
+
+  if (commonsDishes.length > 0) {
+    const commonsTitles = commonsDishes.map((d) => d.imageSource.commons).join("|");
+    const commonsUrl = `https://commons.wikimedia.org/w/api.php?action=query&titles=${encodeURIComponent(commonsTitles)}&prop=imageinfo&iiprop=url&iiurlwidth=500&format=json&origin=*`;
+    tasks.push(
+      fetch(commonsUrl)
+        .then((r) => (r.ok ? r.json() : null))
+        .then((data) => {
+          if (!data || !data.query || !data.query.pages) return;
+          const titleToUrl = {};
+          Object.values(data.query.pages).forEach((p) => {
+            const src = p.imageinfo && p.imageinfo[0] && (p.imageinfo[0].thumburl || p.imageinfo[0].url);
+            if (src) titleToUrl[p.title] = src;
+          });
+          commonsDishes.forEach((d) => {
+            const src = titleToUrl[d.imageSource.commons];
+            if (src) nextMap[d.id] = src;
+          });
+        })
+        .catch(() => {})
+    );
+  }
+
+  await Promise.all(tasks);
+  if (Object.keys(nextMap).length > 0) {
+    onlineImageMap = nextMap;
+    onlineImageCache = { ts: Date.now(), map: nextMap };
+    try {
+      localStorage.setItem(ONLINE_IMG_CACHE_KEY, JSON.stringify(onlineImageCache));
+    } catch (_) {}
+    refreshVisibleDishImages();
+  }
+}
+
 // Init
 applyLanguage();
 applyFilters();
+fetchOnlineDishPhotos();
 
 if ("serviceWorker" in navigator) {
   window.addEventListener("load", () => {
