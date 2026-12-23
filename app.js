@@ -49,7 +49,12 @@ const UI_STRINGS = {
     step1Title: "१. साहित्य तयार ठेवा",
     step2Title: "२. खास कृती / टीप",
     step3Title: "३. गरमागरम वाढा",
-    recipeDataNote: "टीप: ही माहिती मूळ यादीतील साहित्य, खास टीप आणि जोडपदार्थांवर आधारित आहे."
+    recipeDataNote: "टीप: ही माहिती मूळ यादीतील साहित्य, खास टीप आणि जोडपदार्थांवर आधारित आहे.",
+    whatsappBtn: "💬 WhatsApp वर कळवा",
+    whatsappMsg: "आज रात्रीच्या जेवणात:",
+    hiddenRecent: "मागील ५ दिवसांत बनवलेले लपवले आहेत • पहा",
+    showingRecent: "सर्व पदार्थ दिसत आहेत • ५ दिवसांतले लपवा",
+    cookedRecentlyTag: "५ दिवसांत बनवला"
   },
   en: {
     greeting: "Hello, Sonu chi Mummy! 🙏",
@@ -99,7 +104,12 @@ const UI_STRINGS = {
     step1Title: "1. Prep Ingredients",
     step2Title: "2. Cooking Tip & Prep",
     step3Title: "3. Serve With",
-    recipeDataNote: "Note: Steps are structured directly from verified ingredients, tips, and pairings in dishes.js."
+    recipeDataNote: "Note: Steps are structured directly from verified ingredients, tips, and pairings in dishes.js.",
+    whatsappBtn: "💬 Share on WhatsApp",
+    whatsappMsg: "Tonight's dinner plan:",
+    hiddenRecent: "Hiding dishes cooked in last 5 days • Show all",
+    showingRecent: "Showing all dishes • Hide last 5 days",
+    cookedRecentlyTag: "Cooked recently"
   }
 };
 
@@ -123,7 +133,9 @@ const moreWrap = document.getElementById("more-wrap");
 const tonightPlanBanner = document.getElementById("tonight-plan");
 const planDishName = document.getElementById("plan-dish-name");
 const planDishPair = document.getElementById("plan-dish-pair");
+const whatsappShareBtn = document.getElementById("whatsapp-share-btn");
 const clearPlanBtn = document.getElementById("clear-plan-btn");
+const toggleRecentBtn = document.getElementById("toggle-recent-btn");
 
 const recipeModal = document.getElementById("recipe-modal");
 const recipeModalTitle = document.getElementById("recipe-modal-title");
@@ -138,12 +150,38 @@ const prevStepBtn = document.getElementById("prev-step-btn");
 const nextStepBtn = document.getElementById("next-step-btn");
 const recipeDataNote = document.getElementById("recipe-data-note");
 
+const FIVE_DAYS_MS = 5 * 24 * 60 * 60 * 1000;
 let currentLang = localStorage.getItem("aai_lang") || "mr";
 let currentTab = "today";
 let favorites = JSON.parse(localStorage.getItem("aai_favorites") || "[]");
 let tonightPlan = JSON.parse(localStorage.getItem("aai_tonight_plan") || "null");
+let cookHistory = JSON.parse(localStorage.getItem("aai_cook_history") || "{}");
+let includeRecentDishes = false;
 let currentList = [];
 let pageOffset = 0;
+
+function isCookedRecently(dishId) {
+  const ts = cookHistory[dishId];
+  return Boolean(ts && Date.now() - ts < FIVE_DAYS_MS);
+}
+
+function getEligiblePool() {
+  if (includeRecentDishes) return [...MAHARASHTRIAN_DISHES];
+  const fresh = MAHARASHTRIAN_DISHES.filter((d) => !isCookedRecently(d.id));
+  return fresh.length > 0 ? fresh : [...MAHARASHTRIAN_DISHES];
+}
+
+function updateRecentToggleUI() {
+  const recentCount = MAHARASHTRIAN_DISHES.filter((d) => isCookedRecently(d.id)).length;
+  if (recentCount === 0) {
+    toggleRecentBtn.classList.add("hidden");
+    return;
+  }
+  toggleRecentBtn.classList.remove("hidden");
+  toggleRecentBtn.textContent = includeRecentDishes
+    ? t("showingRecent")
+    : `${t("hiddenRecent")} (${recentCount})`;
+}
 
 function t(key) {
   return (UI_STRINGS[currentLang] && UI_STRINGS[currentLang][key]) || UI_STRINGS.en[key];
@@ -199,8 +237,14 @@ function applyLanguage() {
   });
 
   renderTonightPlan();
+  updateRecentToggleUI();
   renderCurrentList();
   renderFavoritesTab();
+}
+
+function buildWhatsAppUrl(dish) {
+  const text = `${t("whatsappMsg")} ${dish.marathi} (${dish.name}) 🍛\n${t("serveWithPrefix")} ${dish.pairWith.join(", ")}`;
+  return `https://wa.me/?text=${encodeURIComponent(text)}`;
 }
 
 function renderTonightPlan() {
@@ -210,13 +254,19 @@ function renderTonightPlan() {
   }
   planDishName.textContent = `${getDishTitle(tonightPlan)} (${getDishSubtitle(tonightPlan)})`;
   planDishPair.textContent = `${t("serveWithPrefix")} ${tonightPlan.pairWith.join(", ")} • ⏱️ ${tonightPlan.prepTime} ${t("minsUnit")}`;
+  whatsappShareBtn.textContent = t("whatsappBtn");
+  whatsappShareBtn.href = buildWhatsAppUrl(tonightPlan);
   tonightPlanBanner.classList.remove("hidden");
 }
 
 function setTonightPlan(dish) {
   tonightPlan = dish;
+  cookHistory[dish.id] = Date.now();
   localStorage.setItem("aai_tonight_plan", JSON.stringify(dish));
+  localStorage.setItem("aai_cook_history", JSON.stringify(cookHistory));
   renderTonightPlan();
+  updateRecentToggleUI();
+  applyFilters();
   window.scrollTo({ top: 0, behavior: "smooth" });
 }
 
@@ -302,7 +352,7 @@ function handleAskAI(customQuery) {
   const maxTime = timeFilter.value ? Number(timeFilter.value) : null;
   const tag = tagFilter.value || null;
 
-  const { reply, picks } = askAaiAI(query, { maxTime, tag, lang: currentLang });
+  const { reply, picks } = askAaiAI(query, { maxTime, tag, lang: currentLang, pool: getEligiblePool() });
   aiResponseText.innerHTML = formatMarkdownBold(reply);
   aiResponseBox.classList.remove("hidden");
 
@@ -315,7 +365,7 @@ function handleAskAI(customQuery) {
 }
 
 function handleSurpriseMe() {
-  const { main, sides, greeting } = getTodaysSpecialThali(MAHARASHTRIAN_DISHES, currentLang);
+  const { main, sides, greeting } = getTodaysSpecialThali(getEligiblePool(), currentLang);
   const displayTitle = getDishTitle(main);
   aiResponseText.innerHTML = formatMarkdownBold(
     `${greeting} **${displayTitle}** (${main.prepTime} ${t("minsUnit")}) — ${t("serveWithPrefix")} **${sides.join(", ")}**`
@@ -328,7 +378,7 @@ function handleSurpriseMe() {
 }
 
 function applyFilters() {
-  let filtered = [...MAHARASHTRIAN_DISHES];
+  let filtered = getEligiblePool();
   const maxTime = timeFilter.value ? Number(timeFilter.value) : null;
   const tag = tagFilter.value;
 
@@ -618,6 +668,12 @@ resetFiltersBtn.addEventListener("click", () => {
 showMoreBtn.addEventListener("click", () => {
   pageOffset = pageOffset + 3 >= currentList.length ? 0 : pageOffset + 3;
   renderCurrentList();
+});
+
+toggleRecentBtn.addEventListener("click", () => {
+  includeRecentDishes = !includeRecentDishes;
+  updateRecentToggleUI();
+  applyFilters();
 });
 
 clearPlanBtn.addEventListener("click", () => {

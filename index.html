@@ -31,7 +31,10 @@
           <h2 id="plan-dish-name" class="section-heading"></h2>
           <p id="plan-dish-pair"></p>
         </div>
-        <button id="clear-plan-btn" class="btn-outline" type="button">बदला</button>
+        <div class="tonight-actions">
+          <a id="whatsapp-share-btn" class="btn-whatsapp" href="#" target="_blank" rel="noopener noreferrer">💬 WhatsApp</a>
+          <button id="clear-plan-btn" class="btn-outline" type="button">बदला</button>
+        </div>
       </section>
 
       <!-- Main Action Card -->
@@ -98,7 +101,10 @@
 
       <!-- 3 Suggestions -->
       <section>
-        <h2 id="results-heading" class="section-heading">आजचे ३ पर्याय</h2>
+        <div class="results-header-row">
+          <h2 id="results-heading" class="section-heading">आजचे ३ पर्याय</h2>
+          <button id="toggle-recent-btn" class="btn-outline recent-toggle hidden" type="button"></button>
+        </div>
         <div id="dishes-grid" class="dishes-grid"></div>
         <div id="more-wrap" class="more-wrap hidden">
           <button id="show-more-btn" class="btn-secondary" type="button">पुढचे ३ पहा</button>
