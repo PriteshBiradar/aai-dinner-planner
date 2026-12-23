@@ -251,6 +251,7 @@ let cookHistory = JSON.parse(localStorage.getItem("aai_cook_history") || "{}");
 let includeRecentDishes = false;
 let currentList = [];
 let pageOffset = 0;
+let currentHeadingState = { type: "today", query: "" };
 
 function isCookedRecently(dishId) {
   const ts = cookHistory[dishId];
@@ -339,6 +340,7 @@ function applyLanguage() {
   updateUpvasUI();
   renderFridgeGrid();
   renderWeekTab();
+  updateResultsHeading();
 
   document.querySelectorAll(".chip").forEach((chip) => {
     chip.textContent = chip.getAttribute(`data-label-${currentLang}`);
@@ -478,6 +480,18 @@ function renderFavoritesTab() {
 
 let latestQueryToken = 0;
 
+function updateResultsHeading() {
+  if (currentHeadingState.type === "ai") {
+    resultsHeading.textContent = `${t("resultsAiPrefix")}: "${currentHeadingState.query}"`;
+  } else if (currentHeadingState.type === "surprise") {
+    resultsHeading.textContent = t("resultsSurprise");
+  } else if (currentHeadingState.type === "fridge") {
+    resultsHeading.textContent = t("fridgeResults");
+  } else {
+    resultsHeading.textContent = t("resultsToday");
+  }
+}
+
 function handleAskAI(customQuery) {
   activeMissingMap = null;
   const query = typeof customQuery === "string" ? customQuery : aiQueryInput.value.trim();
@@ -496,7 +510,8 @@ function handleAskAI(customQuery) {
   aiResponseBox.classList.remove("hidden");
 
   if (picks.length > 0) {
-    resultsHeading.textContent = `${t("resultsAiPrefix")}: "${query}"`;
+    currentHeadingState = { type: "ai", query };
+    updateResultsHeading();
     currentList = picks;
     pageOffset = 0;
     renderCurrentList();
@@ -529,7 +544,8 @@ function handleSurpriseMe() {
     `${greeting} **${displayTitle}** (${main.prepTime} ${t("minsUnit")}) — ${t("serveWithPrefix")} **${sides.join(", ")}**`
   );
   aiResponseBox.classList.remove("hidden");
-  resultsHeading.textContent = t("resultsSurprise");
+  currentHeadingState = { type: "surprise", query: "" };
+  updateResultsHeading();
   currentList = [main];
   pageOffset = 0;
   renderCurrentList();
@@ -548,7 +564,8 @@ function applyFilters() {
     filtered = filtered.filter((d) => d.tags.includes(tag));
   }
 
-  resultsHeading.textContent = t("resultsToday");
+  currentHeadingState = { type: "today", query: "" };
+  updateResultsHeading();
   currentList = filtered;
   pageOffset = 0;
   renderCurrentList();
@@ -584,7 +601,8 @@ function swapDayDish(dayKey) {
   const usedIds = new Set(Object.values(weekPlan));
   const candidates = pool.filter((d) => d.id !== currentId && !usedIds.has(d.id));
   const fallback = pool.filter((d) => d.id !== currentId);
-  const choices = candidates.length > 0 ? candidates : (fallback.length > 0 ? fallback : MAHARASHTRIAN_DISHES);
+  const nonCurrentAll = MAHARASHTRIAN_DISHES.filter((d) => d.id !== currentId);
+  const choices = candidates.length > 0 ? candidates : (fallback.length > 0 ? fallback : nonCurrentAll);
   const next = choices[Math.floor(Math.random() * choices.length)];
   weekPlan[dayKey] = next.id;
   localStorage.setItem("aai_week_plan", JSON.stringify(weekPlan));
@@ -741,7 +759,8 @@ function findDishesByFridge() {
   });
 
   aiResponseBox.classList.add("hidden");
-  resultsHeading.textContent = t("fridgeResults");
+  currentHeadingState = { type: "fridge", query: "" };
+  updateResultsHeading();
   currentList = scored.map((s) => s.dish);
   pageOffset = 0;
   renderCurrentList();
@@ -1042,3 +1061,9 @@ document.querySelectorAll(".nav-tab").forEach((btn) => {
 // Init
 applyLanguage();
 applyFilters();
+
+if ("serviceWorker" in navigator) {
+  window.addEventListener("load", () => {
+    navigator.serviceWorker.register("./sw.js").catch(() => {});
+  });
+}
