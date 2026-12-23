@@ -1,0 +1,111 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Aai's Dinner Planner — आज रात्री काय बनवायचं?</title>
+  <link rel="manifest" href="manifest.json" />
+  <meta name="theme-color" content="#c2410c" />
+  <link rel="stylesheet" href="style.css" />
+</head>
+<body>
+  <header class="hero">
+    <div class="hero-content">
+      <span class="badge">100% Free • Works Offline • Made for Mom ❤️</span>
+      <h1>Aai's Dinner Planner</h1>
+      <p class="marathi-sub">आज रात्री जेवणात काय बनवायचं? (What's for tonight's dinner?)</p>
+    </div>
+  </header>
+
+  <main class="container">
+    <!-- Tonight's Selected Plan Banner -->
+    <section id="tonight-plan" class="tonight-banner hidden">
+      <div>
+        <span class="plan-label">✅ Tonight's Dinner Plan</span>
+        <h2 id="plan-dish-name"></h2>
+        <p id="plan-dish-pair"></p>
+      </div>
+      <button id="clear-plan-btn" class="btn-secondary">Change</button>
+    </section>
+
+    <!-- AI Assistant Card -->
+    <section class="ai-card">
+      <div class="ai-header">
+        <div class="ai-avatar">👩‍🍳</div>
+        <div>
+          <h2>Ask Aai's Kitchen AI</h2>
+          <p>Type what ingredients you have or your mood (English or Marathi!)</p>
+        </div>
+      </div>
+
+      <div class="ai-input-row">
+        <input
+          type="text"
+          id="ai-query"
+          placeholder="e.g. 'jhatpat 20 min dinner', 'bhendi aahe', 'light comfort food', 'upvas'..."
+        />
+        <button id="ask-ai-btn" class="btn-primary">Ask AI ✨</button>
+        <button id="surprise-btn" class="btn-accent" title="Pick a random Maharashtrian Thali">🎲 Surprise Me</button>
+      </div>
+
+      <div class="quick-prompts">
+        <button class="chip" data-query="jhatpat quick dinner">⚡ Jhatpat (Quick)</button>
+        <button class="chip" data-query="light healthy comfort">🥣 Light & Healthy</button>
+        <button class="chip" data-query="spicy chatpata">🌶️ Spicy</button>
+        <button class="chip" data-query="batata potato">🥔 Batata (Potato)</button>
+        <button class="chip" data-query="upvas fasting">🙏 Upvas</button>
+        <button class="chip" data-query="festive special">🎉 Special / Festive</button>
+      </div>
+
+      <div id="ai-response-box" class="ai-response hidden">
+        <p id="ai-response-text"></p>
+      </div>
+    </section>
+
+    <!-- Filter Bar -->
+    <section class="filter-bar">
+      <div class="filter-group">
+        <label for="time-filter">⏱️ Prep Time:</label>
+        <select id="time-filter">
+          <option value="">Any Time</option>
+          <option value="20">Under 20 mins</option>
+          <option value="30">Under 30 mins</option>
+        </select>
+      </div>
+      <div class="filter-group">
+        <label for="tag-filter">🍽️ Mood / Style:</label>
+        <select id="tag-filter">
+          <option value="">All Dishes</option>
+          <option value="quick">Quick & Easy</option>
+          <option value="light">Light Dinner</option>
+          <option value="healthy">Healthy & Protein</option>
+          <option value="comfort">Comfort Food</option>
+          <option value="upvas">Upvas (Fasting)</option>
+          <option value="festive">Festive / Special</option>
+          <option value="favorites">❤️ Mom's Favorites</option>
+        </select>
+      </div>
+      <button id="reset-filters-btn" class="btn-text">Reset</button>
+    </section>
+
+    <!-- Dish Recommendations Grid -->
+    <section>
+      <h2 id="results-heading" class="section-title">All Maharashtrian Dinner Ideas</h2>
+      <div id="dishes-grid" class="dishes-grid"></div>
+    </section>
+  </main>
+
+  <footer class="footer">
+    <p>Made with ❤️ for Mom • Zero API Cost • Authentic Maharashtrian Recipes</p>
+  </footer>
+
+  <script src="dishes.js"></script>
+  <script src="ai-engine.js"></script>
+  <script src="app.js"></script>
+  <script>
+    if ("serviceWorker" in navigator) {
+      navigator.serviceWorker.register("./sw.js").catch(() => {});
+    }
+  </script>
+</body>
+</html>

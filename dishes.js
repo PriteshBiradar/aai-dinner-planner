@@ -1,0 +1,197 @@
+// Authentic Maharashtrian Dinner Dish Database
+// Includes Marathi + English names, ingredients, prep time, category, mood/diet tags, and quick tips.
+
+const MAHARASHTRIAN_DISHES = [
+  {
+    id: "varan-bhaat-toop",
+    name: "Varan Bhaat & Toop",
+    marathi: "वरण भात आणि तूप",
+    category: "Comfort / Light",
+    prepTime: 25,
+    spice: "Mild",
+    tags: ["light", "quick", "comfort", "kid-friendly", "healthy", "satvik", "daily"],
+    ingredients: ["toor dal", "rice", "ghee", "turmeric", "hing", "lemon", "salt"],
+    pairWith: ["Batata Bhaji", "Koshimbir", "Papad", "Lonche"],
+    tip: "Add a dollop of homemade sajuk toop (ghee) and a squeeze of fresh lemon right before serving."
+  },
+  {
+    id: "pithla-bhakri",
+    name: "Pithla Bhakri & Thecha",
+    marathi: "पिठलं भाकरी आणि ठेचा",
+    category: "Classic Rural",
+    prepTime: 25,
+    spice: "Medium-Spicy",
+    tags: ["quick", "budget", "comfort", "traditional", "gluten-free", "monsoon", "winter"],
+    ingredients: ["besan", "jowar flour", "onion", "garlic", "green chilli", "mustard seeds", "curry leaves", "coriander"],
+    pairWith: ["Kanda Bhakri", "Mirchi Thecha", "Koshimbir"],
+    tip: "Whisk besan with water first so there are no lumps, and serve piping hot with jowar or bajra bhakri."
+  },
+  {
+    id: "masale-bhaat",
+    name: "Masale Bhaat",
+    marathi: "मसाले भात",
+    category: "One-Pot Meal",
+    prepTime: 35,
+    spice: "Medium",
+    tags: ["one-pot", "festive", "filling", "comfort", "tiffin"],
+    ingredients: ["rice", "tindora", "brinjal", "peas", "goda masala", "cashews", "ghee", "coconut"],
+    pairWith: ["Dahi Koshimbir", "Mattha", "Papad"],
+    tip: "Goda masala is the soul of Masale Bhaat—garnish with freshly grated coconut and coriander."
+  },
+  {
+    id: "bharli-vangi",
+    name: "Bharli Vangi (Stuffed Brinjal)",
+    marathi: "भरली वांगी",
+    category: "Special Sabzi",
+    prepTime: 35,
+    spice: "Medium-Spicy",
+    tags: ["traditional", "special", "filling", "peanut"],
+    ingredients: ["baby brinjal", "peanuts", "coconut", "goda masala", "jaggery", "tamarind", "garlic", "onion"],
+    pairWith: ["Jowar Bhakri", "Chapati", "Varan Bhaat"],
+    tip: "Roast the peanuts and dry coconut well before grinding for a rich, nutty stuffing."
+  },
+  {
+    id: "zunka-bhakri",
+    name: "Zunka Bhakri",
+    marathi: "झुणका भाकरी",
+    category: "Quick Classic",
+    prepTime: 20,
+    spice: "Medium-Spicy",
+    tags: ["quick", "budget", "pantry", "gluten-free", "traditional"],
+    ingredients: ["besan", "onion", "green chilli", "garlic", "turmeric", "mustard seeds", "jowar flour"],
+    pairWith: ["Bhakri", "Kanda", "Thecha"],
+    tip: "Unlike Pithla, Zunka is dry and crumbly—cook covered on low flame so the besan steams nicely."
+  },
+  {
+    id: "amti-poli",
+    name: "Katachi Amti / Toor Dal Amti",
+    marathi: "कटाची आमटी / तूर डाळ आमटी",
+    category: "Daily Comfort",
+    prepTime: 30,
+    spice: "Medium",
+    tags: ["daily", "comfort", "tangy-sweet", "healthy"],
+    ingredients: ["toor dal", "goda masala", "kokum", "jaggery", "curry leaves", "mustard seeds", "coconut"],
+    pairWith: ["Steamed Rice", "Chapati", "Batata Bhaji"],
+    tip: "A small piece of jaggery and 2-3 kokum petals give Maharashtrian Amti its signature sweet-tangy balance."
+  },
+  {
+    id: "batata-rassa",
+    name: "Batata Rassa Bhaji & Puri/Chapati",
+    marathi: "बटाटा रस्सा भाजी",
+    category: "Family Favorite",
+    prepTime: 25,
+    spice: "Medium",
+    tags: ["kid-friendly", "quick", "pantry", "comfort", "daily"],
+    ingredients: ["potato", "onion", "tomato", "goda masala", "garlic", "ginger", "turmeric", "coriander"],
+    pairWith: ["Chapati", "Puri", "Jeera Rice"],
+    tip: "Lightly mash 2-3 boiled potato pieces into the gravy to thicken it naturally."
+  },
+  {
+    id: "matki-usal",
+    name: "Matki Chi Usal",
+    marathi: "मटकीची उसळ",
+    category: "Protein-Rich",
+    prepTime: 25,
+    spice: "Medium-Spicy",
+    tags: ["healthy", "protein", "light", "daily", "sprouts"],
+    ingredients: ["sprouted matki", "onion", "tomato", "goda masala", "garlic", "coconut", "lemon"],
+    pairWith: ["Chapati", "Bhakri", "Varan Bhaat"],
+    tip: "Don't overcook the sprouts—keep a slight bite for the best texture."
+  },
+  {
+    id: "bhendi-fry",
+    name: "Bhendi Chi Bhaji (Okra Stir-Fry)",
+    marathi: "भेंडीची भाजी",
+    category: "Quick Sabzi",
+    prepTime: 20,
+    spice: "Mild-Medium",
+    tags: ["quick", "daily", "light", "kid-friendly"],
+    ingredients: ["bhendi", "onion", "green chilli", "turmeric", "mustard seeds", "peanut powder"],
+    pairWith: ["Chapati", "Varan Bhaat"],
+    tip: "Wipe bhendi dry before chopping and add salt only when it's almost cooked to avoid stickiness."
+  },
+  {
+    id: "methi-pithla",
+    name: "Methi Chi Bhaji / Methi Pithla",
+    marathi: "मेथीची भाजी",
+    category: "Healthy Greens",
+    prepTime: 20,
+    spice: "Mild-Medium",
+    tags: ["healthy", "quick", "winter", "light", "iron-rich"],
+    ingredients: ["fenugreek leaves", "garlic", "green chilli", "moong dal", "besan", "peanuts"],
+    pairWith: ["Bhakri", "Chapati", "Dal Rice"],
+    tip: "Soaked yellow moong dal or crushed roasted peanuts balance the slight bitterness of methi."
+  },
+  {
+    id: "thalipeeth",
+    name: "Bhajani Thalipeeth & Dahi",
+    marathi: "भाजणीचे थालीपीठ आणि दही",
+    category: "Light & Filling",
+    prepTime: 25,
+    spice: "Medium",
+    tags: ["quick", "healthy", "one-pot", "light", "traditional"],
+    ingredients: ["thalipeeth bhajani", "onion", "coriander", "green chilli", "curd", "butter"],
+    pairWith: ["Fresh Curd (Dahi)", "Thecha", "Loni (White Butter)"],
+    tip: "Poke small holes in the thalipeeth on the tawa and drizzle a drop of oil in them for crispy edges."
+  },
+  {
+    id: "sabudana-khichdi",
+    name: "Sabudana Khichdi (Upvas)",
+    marathi: "साबुदाणा खिचडी",
+    category: "Upvas / Fasting",
+    prepTime: 20,
+    spice: "Mild-Medium",
+    tags: ["upvas", "fasting", "quick", "gluten-free", "light"],
+    ingredients: ["sabudana", "peanuts", "potato", "green chilli", "cumin", "ghee", "lemon"],
+    pairWith: ["Dahi", "Kakdi Koshimbir"],
+    tip: "Soak sabudana with just enough water to cover it; mix with coarsely crushed roasted peanuts before cooking."
+  },
+  {
+    id: "puran-poli",
+    name: "Puran Poli & Katachi Amti",
+    marathi: "पुरणपोळी आणि कटाची आमटी",
+    category: "Festive / Special",
+    prepTime: 60,
+    spice: "Sweet & Spicy Combo",
+    tags: ["festive", "special", "sweet", "traditional", "weekend"],
+    ingredients: ["chana dal", "jaggery", "wheat flour", "cardamom", "nutmeg", "ghee"],
+    pairWith: ["Katachi Amti", "Kurdayi", "Ghee"],
+    tip: "Grind the puran while it's still warm so it becomes silky smooth."
+  },
+  {
+    id: "kolhapuri-misal",
+    name: "Kolhapuri Misal Pav",
+    marathi: "कोल्हापुरी मिसळ पाव",
+    category: "Spicy Treat",
+    prepTime: 40,
+    spice: "Spicy",
+    tags: ["spicy", "weekend", "special", "street-style", "filling"],
+    ingredients: ["matki", "farsan", "pav", "onion", "kanda lasun masala", "coconut", "lemon"],
+    pairWith: ["Pav", "Dahi", "Taak (Buttermilk)"],
+    tip: "Serve with chilled taak or dahi on the side to balance the fiery kat (rassa)."
+  },
+  {
+    id: "vangyache-bharit",
+    name: "Vangyache Bharit (Baingan Bharta)",
+    marathi: "वांग्याचे भरीत",
+    category: "Winter / Rural",
+    prepTime: 25,
+    spice: "Medium-Spicy",
+    tags: ["winter", "light", "smoky", "traditional", "healthy"],
+    ingredients: ["large brinjal", "spring onion", "garlic", "green chilli", "peanuts", "coriander", "oil"],
+    pairWith: ["Jowar Bhakri", "Bajra Bhakri"],
+    tip: "Roast the brinjal directly on the gas flame for that authentic smoky Khandeshi flavor."
+  },
+  {
+    id: "kanda-pohe-light",
+    name: "Kanda Batata Pohe",
+    marathi: "कांदा बटाटा पोहे",
+    category: "Super Quick / Light",
+    prepTime: 15,
+    spice: "Mild",
+    tags: ["quick", "light", "budget", "pantry", "kid-friendly"],
+    ingredients: ["poha", "onion", "potato", "mustard seeds", "turmeric", "peanuts", "curry leaves", "lemon"],
+    pairWith: ["Sev", "Fresh Coconut", "Masala Chai"],
+    tip: "Great for nights when Mom wants something ready in 15 minutes!"
+  }
+];
