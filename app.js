@@ -11,6 +11,10 @@ const UI_STRINGS = {
     askSub: "साहित्य किंवा मूड लिहा — ३ झटपट पर्याय मिळतील.",
     queryPlaceholder: "उदा. झटपट, बटाटा, भेंडी, उपवास, हलकं...",
     askBtn: "सुचवा ✨",
+    voiceBtn: "🎤 बोला",
+    voiceListening: "🎙️ ऐकत आहे... मराठीत बोला",
+    voiceUnsupported: "या ब्राउझरमध्ये आवाज ओळख उपलब्ध नाही — कृपया खाली टाइप करा.",
+    voiceError: "आवाज ऐकू आला नाही — कृपया पुन्हा बोला किंवा टाइप करा.",
     surpriseBtn: "🎲 मला सरप्राइज द्या",
     timeLabel: "⏱️ वेळ:",
     tagLabel: "🍽️ प्रकार:",
@@ -41,6 +45,10 @@ const UI_STRINGS = {
     askSub: "Type an ingredient or mood — get 3 easy ideas.",
     queryPlaceholder: "e.g. quick, batata, bhendi, upvas, light...",
     askBtn: "Suggest ✨",
+    voiceBtn: "🎤 Speak",
+    voiceListening: "🎙️ Listening... please speak now",
+    voiceUnsupported: "Voice input isn't supported here — please type below.",
+    voiceError: "Could not hear clearly — try again or type below.",
     surpriseBtn: "🎲 Surprise Me",
     timeLabel: "⏱️ Time:",
     tagLabel: "🍽️ Style:",
@@ -64,6 +72,8 @@ const UI_STRINGS = {
 };
 
 const aiQueryInput = document.getElementById("ai-query");
+const voiceBtn = document.getElementById("voice-btn");
+const voiceStatus = document.getElementById("voice-status");
 const askAiBtn = document.getElementById("ask-ai-btn");
 const surpriseBtn = document.getElementById("surprise-btn");
 const aiResponseBox = document.getElementById("ai-response-box");
@@ -118,6 +128,7 @@ function applyLanguage() {
   document.getElementById("ask-heading").textContent = t("askHeading");
   document.getElementById("ask-sub").textContent = t("askSub");
   aiQueryInput.placeholder = t("queryPlaceholder");
+  voiceBtn.textContent = t("voiceBtn");
   askAiBtn.textContent = t("askBtn");
   surpriseBtn.textContent = t("surpriseBtn");
 
@@ -242,7 +253,7 @@ function handleAskAI(customQuery) {
   const maxTime = timeFilter.value ? Number(timeFilter.value) : null;
   const tag = tagFilter.value || null;
 
-  const { reply, picks } = askAaiAI(query, { maxTime, tag });
+  const { reply, picks } = askAaiAI(query, { maxTime, tag, lang: currentLang });
   aiResponseText.innerHTML = formatMarkdownBold(reply);
   aiResponseBox.classList.remove("hidden");
 
@@ -255,7 +266,7 @@ function handleAskAI(customQuery) {
 }
 
 function handleSurpriseMe() {
-  const { main, sides, greeting } = getTodaysSpecialThali();
+  const { main, sides, greeting } = getTodaysSpecialThali(MAHARASHTRIAN_DISHES, currentLang);
   const displayTitle = getDishTitle(main);
   aiResponseText.innerHTML = formatMarkdownBold(
     `${greeting} **${displayTitle}** (${main.prepTime} ${t("minsUnit")}) — ${t("serveWithPrefix")} **${sides.join(", ")}**`
@@ -296,7 +307,67 @@ function switchTab(tabName) {
   window.scrollTo({ top: 0, behavior: "smooth" });
 }
 
+// Voice Input (Web Speech API, mr-IN / en-IN with typing fallback)
+let activeRecognition = null;
+
+function showVoiceStatus(message) {
+  voiceStatus.textContent = message;
+  voiceStatus.classList.remove("hidden");
+}
+
+function startVoiceInput() {
+  const SpeechRec = window.SpeechRecognition || window.webkitSpeechRecognition;
+  if (!SpeechRec) {
+    showVoiceStatus(t("voiceUnsupported"));
+    aiQueryInput.focus();
+    return;
+  }
+
+  if (activeRecognition) {
+    activeRecognition.stop();
+    activeRecognition = null;
+    voiceBtn.classList.remove("listening");
+    return;
+  }
+
+  const recognition = new SpeechRec();
+  activeRecognition = recognition;
+  recognition.lang = currentLang === "mr" ? "mr-IN" : "en-IN";
+  recognition.interimResults = false;
+  recognition.maxAlternatives = 1;
+
+  voiceBtn.classList.add("listening");
+  showVoiceStatus(t("voiceListening"));
+
+  recognition.onresult = (event) => {
+    const transcript = event.results[0][0].transcript;
+    aiQueryInput.value = transcript;
+    voiceStatus.classList.add("hidden");
+    handleAskAI(transcript);
+  };
+
+  recognition.onerror = () => {
+    showVoiceStatus(t("voiceError"));
+    aiQueryInput.focus();
+  };
+
+  recognition.onend = () => {
+    activeRecognition = null;
+    voiceBtn.classList.remove("listening");
+  };
+
+  try {
+    recognition.start();
+  } catch (_) {
+    activeRecognition = null;
+    voiceBtn.classList.remove("listening");
+    showVoiceStatus(t("voiceError"));
+    aiQueryInput.focus();
+  }
+}
+
 // Event Listeners
+voiceBtn.addEventListener("click", startVoiceInput);
 langToggleBtn.addEventListener("click", () => {
   currentLang = currentLang === "mr" ? "en" : "mr";
   localStorage.setItem("aai_lang", currentLang);

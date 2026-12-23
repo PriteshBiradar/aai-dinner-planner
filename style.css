@@ -201,6 +201,23 @@ button:active {
   width: 100%;
 }
 
+.voice-btn {
+  width: 100%;
+}
+
+.voice-btn.listening {
+  background: #FEF2F2;
+  color: #B91C1C;
+  border-color: #DC2626;
+}
+
+.voice-status {
+  margin-top: 8px;
+  font-size: 18px;
+  color: var(--primary);
+  font-weight: 600;
+}
+
 .secondary-actions {
   margin-top: 10px;
 }
@@ -392,6 +409,10 @@ button:active {
 @media (min-width: 600px) {
   .ai-input-row {
     flex-direction: row;
+  }
+  .voice-btn {
+    width: auto;
+    min-width: 120px;
   }
   .main-cta {
     width: auto;
