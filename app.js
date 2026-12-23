@@ -70,7 +70,10 @@ const UI_STRINGS = {
     groceryHeading: "🛒 आठवड्याची किराणा यादी",
     clearGroceryBtn: "खूणा साफ करा",
     shareGroceryBtn: "💬 किराणा यादी WhatsApp करा",
-    grocerySharePrefix: "या आठवड्याची किराणा यादी:"
+    grocerySharePrefix: "या आठवड्याची किराणा यादी:",
+    workerSummary: "⚙️ मोफत AI सेटिंग (ऐच्छिक)",
+    workerSaveBtn: "जतन करा",
+    workerSavedMsg: "✅ AI सेटिंग जतन झाली!"
   },
   en: {
     greeting: "Hello, Sonu chi Mummy! 🙏",
@@ -141,7 +144,10 @@ const UI_STRINGS = {
     groceryHeading: "🛒 Weekly Grocery List",
     clearGroceryBtn: "Clear Checks",
     shareGroceryBtn: "💬 Share Grocery List",
-    grocerySharePrefix: "This week's grocery list:"
+    grocerySharePrefix: "This week's grocery list:",
+    workerSummary: "⚙️ Free Cloud AI Settings (Optional)",
+    workerSaveBtn: "Save",
+    workerSavedMsg: "✅ AI Worker URL saved!"
   }
 };
 
@@ -181,6 +187,9 @@ const groceryHeadingEl = document.getElementById("grocery-heading");
 const groceryListEl = document.getElementById("grocery-list");
 const clearGroceryBtn = document.getElementById("clear-grocery-btn");
 const shareGroceryBtn = document.getElementById("share-grocery-btn");
+const workerSummaryEl = document.getElementById("worker-summary");
+const workerUrlInput = document.getElementById("worker-url-input");
+const saveWorkerBtn = document.getElementById("save-worker-btn");
 
 const WEEK_DAYS = [
   { key: "mon", mr: "सोमवार", en: "Monday" },
@@ -319,6 +328,9 @@ function applyLanguage() {
   groceryHeadingEl.textContent = t("groceryHeading");
   clearGroceryBtn.textContent = t("clearGroceryBtn");
   shareGroceryBtn.textContent = t("shareGroceryBtn");
+  workerSummaryEl.textContent = t("workerSummary");
+  saveWorkerBtn.textContent = t("workerSaveBtn");
+  workerUrlInput.value = localStorage.getItem("aai_worker_url") || "";
   document.getElementById("fav-heading").textContent = t("favHeading");
   fridgeToggleBtn.textContent = t("fridgeToggleBtn");
   fridgeHeading.textContent = t("fridgeHeading");
@@ -455,6 +467,8 @@ function renderFavoritesTab() {
   favDishes.forEach((dish) => favoritesGrid.appendChild(createDishCard(dish)));
 }
 
+let latestQueryToken = 0;
+
 function handleAskAI(customQuery) {
   activeMissingMap = null;
   const query = typeof customQuery === "string" ? customQuery : aiQueryInput.value.trim();
@@ -465,8 +479,10 @@ function handleAskAI(customQuery) {
 
   const maxTime = timeFilter.value ? Number(timeFilter.value) : null;
   const tag = tagFilter.value || null;
+  const pool = getEligiblePool();
 
-  const { reply, picks } = askAaiAI(query, { maxTime, tag, lang: currentLang, pool: getEligiblePool() });
+  // 1. Show offline results immediately — never block the screen waiting for AI
+  const { reply, picks } = askAaiAI(query, { maxTime, tag, lang: currentLang, pool });
   aiResponseText.innerHTML = formatMarkdownBold(reply);
   aiResponseBox.classList.remove("hidden");
 
@@ -476,6 +492,24 @@ function handleAskAI(customQuery) {
     pageOffset = 0;
     renderCurrentList();
   }
+
+  // 2. Non-blocking upgrade via Cloudflare Worker (8s max, free models only, daily cache)
+  const token = ++latestQueryToken;
+  const filteredPool = pool.filter((d) => (!maxTime || d.prepTime <= maxTime) && (!tag || d.tags.includes(tag)));
+  askCloudAIWithFallback(query, { lang: currentLang, upvasMode, pool: filteredPool }).then((cloudRes) => {
+    if (token !== latestQueryToken || !cloudRes) return;
+    const cloudDishes = cloudRes.dishIds
+      .map((id) => filteredPool.find((d) => d.id === id))
+      .filter(Boolean);
+    if (cloudDishes.length > 0) {
+      const prefix = cloudRes.reason ? `${cloudRes.reason} ` : "";
+      aiResponseText.innerHTML = `${prefix}<span class="meta-pill">✨ ${cloudRes.model}</span>`;
+      aiResponseBox.classList.remove("hidden");
+      currentList = cloudDishes;
+      pageOffset = 0;
+      renderCurrentList();
+    }
+  });
 }
 
 function handleSurpriseMe() {
@@ -621,6 +655,19 @@ clearGroceryBtn.addEventListener("click", () => {
   groceryChecked = {};
   localStorage.setItem("aai_grocery_checked", JSON.stringify(groceryChecked));
   renderWeekTab();
+});
+
+saveWorkerBtn.addEventListener("click", () => {
+  const url = workerUrlInput.value.trim();
+  if (url) {
+    localStorage.setItem("aai_worker_url", url);
+  } else {
+    localStorage.removeItem("aai_worker_url");
+  }
+  saveWorkerBtn.textContent = t("workerSavedMsg");
+  setTimeout(() => {
+    saveWorkerBtn.textContent = t("workerSaveBtn");
+  }, 2000);
 });
 
 // Fridge Picture Picker ("What's in my fridge")

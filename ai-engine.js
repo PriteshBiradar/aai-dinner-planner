@@ -198,3 +198,92 @@ function getTodaysSpecialThali(pool = MAHARASHTRIAN_DISHES, lang = "mr") {
     greeting: lang === "mr" ? "आजचा खास डिनर बेत ✨" : "Tonight's Special Dinner Thali ✨"
   };
 }
+
+// Client-side Daily Cache + Non-blocking Cloudflare Worker AI Caller (8s max)
+const AI_DAILY_CACHE_KEY = "aai_ai_daily_cache";
+
+function getTodayDateKey() {
+  return new Date().toISOString().slice(0, 10);
+}
+
+function readDailyAiCache(cacheKey) {
+  try {
+    const store = JSON.parse(localStorage.getItem(AI_DAILY_CACHE_KEY) || "{}");
+    const today = getTodayDateKey();
+    if (store.date !== today) return null;
+    return store.items && store.items[cacheKey] ? store.items[cacheKey] : null;
+  } catch (_) {
+    return null;
+  }
+}
+
+function writeDailyAiCache(cacheKey, value) {
+  try {
+    const today = getTodayDateKey();
+    const existing = JSON.parse(localStorage.getItem(AI_DAILY_CACHE_KEY) || "{}");
+    const items = existing.date === today && existing.items ? existing.items : {};
+    items[cacheKey] = value;
+    localStorage.setItem(AI_DAILY_CACHE_KEY, JSON.stringify({ date: today, items }));
+  } catch (_) {}
+}
+
+async function askCloudAIWithFallback(userQuery, options = {}) {
+  const workerUrl = (options.workerUrl || localStorage.getItem("aai_worker_url") || "").trim();
+  const lang = options.lang === "en" ? "en" : "mr";
+  const pool = Array.isArray(options.pool) && options.pool.length > 0 ? options.pool : MAHARASHTRIAN_DISHES;
+
+  if (!workerUrl || !navigator.onLine || !userQuery) {
+    return null;
+  }
+
+  const norm = normalizeQuery(userQuery);
+  const cacheKey = `${lang}|${options.upvasMode ? 1 : 0}|${norm}|${pool.length}`;
+  const cached = readDailyAiCache(cacheKey);
+  if (cached) {
+    return cached;
+  }
+
+  const controller = new AbortController();
+  const timer = setTimeout(() => controller.abort(), 8000);
+
+  try {
+    const response = await fetch(workerUrl, {
+      method: "POST",
+      signal: controller.signal,
+      headers: { "Content-Type": "application/json" },
+      // Privacy: never send personal names to the AI service
+      body: JSON.stringify({
+        query: userQuery,
+        lang,
+        dishes: pool.map((d) => ({
+          id: d.id,
+          name: d.name,
+          marathi: d.marathi,
+          prepTime: d.prepTime,
+          tags: d.tags,
+          ingredients: d.ingredients
+        }))
+      })
+    });
+
+    if (!response.ok) return null;
+    const data = await response.json();
+    if (!data || data.fallback || !Array.isArray(data.dishIds)) return null;
+
+    const allowedIds = new Set(pool.map((d) => d.id));
+    const validIds = data.dishIds.filter((id) => allowedIds.has(id)).slice(0, 3);
+    if (validIds.length === 0) return null;
+
+    const result = {
+      dishIds: validIds,
+      reason: data.reason || "",
+      model: data.model || "gemini"
+    };
+    writeDailyAiCache(cacheKey, result);
+    return result;
+  } catch (_) {
+    return null;
+  } finally {
+    clearTimeout(timer);
+  }
+}
