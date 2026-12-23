@@ -40,15 +40,20 @@ async function callGeminiModel(modelId, apiKey, prompt, timeoutMs) {
     });
 
     if (!res.ok) {
-      return { ok: false, status: res.status };
+      let errMsg = "";
+      try {
+        const errJson = await res.json();
+        errMsg = errJson?.error?.message || "";
+      } catch (_) {}
+      return { ok: false, status: res.status, errMsg: errMsg.slice(0, 140) };
     }
 
     const data = await res.json();
     const rawText = data?.candidates?.[0]?.content?.parts?.[0]?.text || "";
     const parsed = JSON.parse(rawText);
     return { ok: true, parsed };
-  } catch (_) {
-    return { ok: false, status: 0 };
+  } catch (e) {
+    return { ok: false, status: 0, errMsg: e?.name === "AbortError" ? "timeout" : "parse_or_net_err" };
   } finally {
     clearTimeout(timer);
   }
@@ -133,6 +138,7 @@ export default {
     ].join("\n");
 
     const deadline = Date.now() + TOTAL_DEADLINE_MS;
+    const attempts = [];
 
     for (const modelId of FREE_MODEL_CHAIN) {
       const remaining = deadline - Date.now();
@@ -161,10 +167,13 @@ export default {
           ctx.waitUntil(cache.put(cacheRequest, response.clone()));
           return response;
         }
+        attempts.push({ model: modelId, status: 200, errMsg: "invalid_ids" });
+      } else {
+        attempts.push({ model: modelId, status: result.status, errMsg: result.errMsg || "" });
       }
     }
 
-    return new Response(JSON.stringify({ fallback: true, reason: "chain_exhausted_or_timeout" }), {
+    return new Response(JSON.stringify({ fallback: true, reason: "chain_exhausted_or_timeout", attempts }), {
       status: 200,
       headers: corsHeaders()
     });
