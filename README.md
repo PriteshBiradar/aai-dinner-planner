@@ -51,6 +51,21 @@ Your Gemini API key is **never** stored in client code or Git—it lives only as
 ---
 
 ## 3. Install on Mom's Android Phone
+
+### Option A: Install Directly as a PWA (Fastest)
 1. Open the hosted `https://...` URL in **Google Chrome** on her Android phone.
 2. Tap the **⋮** menu (top-right) → **Add to Home screen** / **Install app**.
 3. Tap **Install**. The **आईचा डिनर** icon will appear on her home screen and launch full-screen, working even without mobile data.
+
+### Option B: Download a Free Standalone `.apk` (Built Automatically by GitHub Actions)
+This repo includes `.github/workflows/build-apk.yml`, which builds a free Capacitor Android `.apk` in the cloud without needing Android Studio on your PC:
+1. Create a free repository on GitHub (e.g. `aai-dinner-planner`).
+2. Push this folder to GitHub:
+   ```bash
+   git remote add origin https://github.com/<your-username>/aai-dinner-planner.git
+   git push -u origin main
+   ```
+3. Open your GitHub repo → **Actions** tab → click the latest **Build Android APK (Free)** run.
+4. Under **Artifacts**, download **aai-dinner-planner-apk** (unzip it to get `app-debug.apk`).
+5. Send `app-debug.apk` to your mom's Android phone and tap it to install (allow "Install unknown apps" for Chrome/Files if prompted).
+

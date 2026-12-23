@@ -1,0 +1,8 @@
+node_modules/
+.wrangler/
+.env
+.env.*
+www/
+android/
+*.keystore
+*.jks

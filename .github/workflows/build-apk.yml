@@ -1,0 +1,61 @@
+name: Build Android APK (Free)
+
+on:
+  push:
+    branches: [main]
+  workflow_dispatch:
+
+jobs:
+  build-apk:
+    runs-on: ubuntu-latest
+
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Set up Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: "20"
+
+      - name: Set up Java 21
+        uses: actions/setup-java@v4
+        with:
+          distribution: "temurin"
+          java-version: "21"
+
+      - name: Prepare static www bundle (no build step)
+        run: |
+          mkdir -p www
+          cp index.html style.css dishes.js ai-engine.js app.js manifest.json sw.js www/
+          cp -r images www/
+
+      - name: Initialize Capacitor Android wrapper
+        run: |
+          npm init -y
+          npm install @capacitor/core@6 @capacitor/cli@6 @capacitor/android@6
+          npx cap init "आईचा डिनर" "com.sonu.aaidinner" --web-dir www
+          npx cap add android
+          npx cap sync android
+
+      - name: Apply app icon
+        run: |
+          rm -rf android/app/src/main/res/mipmap-anydpi-v26
+          for dir in mdpi hdpi xhdpi xxhdpi xxxhdpi; do
+            mkdir -p "android/app/src/main/res/mipmap-${dir}"
+            cp images/icon-512.png "android/app/src/main/res/mipmap-${dir}/ic_launcher.png"
+            cp images/icon-512.png "android/app/src/main/res/mipmap-${dir}/ic_launcher_round.png"
+          done
+
+      - name: Build Debug APK
+        working-directory: android
+        run: |
+          chmod +x gradlew
+          ./gradlew assembleDebug
+
+      - name: Upload APK Artifact
+        uses: actions/upload-artifact@v4
+        with:
+          name: aai-dinner-planner-apk
+          path: android/app/build/outputs/apk/debug/app-debug.apk
+          if-no-files-found: error
