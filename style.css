@@ -72,9 +72,9 @@ body {
 }
 
 .lang-toggle {
-  background: rgba(255, 255, 255, 0.18);
-  color: #FFFFFF;
-  border: 2px solid rgba(255, 255, 255, 0.7);
+  background: #FFF8EC;
+  color: var(--text);
+  border: 2px solid #FFFFFF;
   border-radius: 12px;
   min-height: 56px;
   min-width: 100px;
