@@ -59,6 +59,7 @@
         <div class="secondary-actions">
           <button id="surprise-btn" class="btn-secondary" type="button">🎲 मला सरप्राइज द्या</button>
           <button id="fridge-toggle-btn" class="btn-outline fridge-open-btn" type="button">🥬 फ्रिजमध्ये काय आहे?</button>
+          <button id="upvas-toggle-btn" class="btn-outline upvas-btn" type="button" aria-pressed="false">🙏 उपवास मोड: बंद</button>
         </div>
 
         <section id="fridge-panel" class="fridge-panel hidden" aria-label="Fridge ingredient picker">
@@ -124,10 +125,20 @@
 
     <!-- TAB 2: आठवडा (Week) -->
     <section id="tab-week" class="tab-view hidden">
-      <div class="info-card">
+      <div class="week-header-row">
         <h2 id="week-heading" class="section-heading">आठवड्याचा बेत</h2>
-        <p id="week-placeholder-text">लवकरच पूर्ण ७ दिवसांचा डिनर प्लॅनर आणि किराणा यादी येथे दिसेल!</p>
+        <button id="regen-week-btn" class="btn-primary" type="button">🔄 नवीन बेत बनवा</button>
       </div>
+      <div id="week-list" class="week-list"></div>
+
+      <section class="grocery-card">
+        <div class="grocery-header">
+          <h3 id="grocery-heading" class="section-heading">🛒 किराणा यादी</h3>
+          <button id="clear-grocery-btn" class="btn-outline" type="button">सर्व मोकळं करा</button>
+        </div>
+        <ul id="grocery-list" class="step-checklist"></ul>
+        <a id="share-grocery-btn" class="btn-whatsapp grocery-share" href="#" target="_blank" rel="noopener noreferrer">💬 किराणा यादी WhatsApp करा</a>
+      </section>
     </section>
 
     <!-- TAB 3: आवडते (Favorites) -->

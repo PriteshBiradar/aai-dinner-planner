@@ -62,7 +62,15 @@ const UI_STRINGS = {
     fridgePickFirst: "कृपया आधी फ्रिजमधील किमान १ साहित्य निवडा.",
     fridgeResults: "तुमच्या साहित्यानुसार ३ पर्याय",
     fridgeAllReady: "✅ सर्व मुख्य साहित्य घरी आहे!",
-    fridgeMissingPrefix: "🛒 कमी साहित्य:"
+    fridgeMissingPrefix: "🛒 कमी साहित्य:",
+    upvasOff: "🙏 उपवास मोड: बंद",
+    upvasOn: "🙏 उपवास मोड: चालू (फक्त उपवास)",
+    regenWeekBtn: "🔄 नवीन आठवडा बेत बनवा",
+    swapBtn: "🔄 बदला",
+    groceryHeading: "🛒 आठवड्याची किराणा यादी",
+    clearGroceryBtn: "खूणा साफ करा",
+    shareGroceryBtn: "💬 किराणा यादी WhatsApp करा",
+    grocerySharePrefix: "या आठवड्याची किराणा यादी:"
   },
   en: {
     greeting: "Hello, Sonu chi Mummy! 🙏",
@@ -125,7 +133,15 @@ const UI_STRINGS = {
     fridgePickFirst: "Please tap at least 1 ingredient first.",
     fridgeResults: "Top 3 Matches for Your Fridge",
     fridgeAllReady: "✅ You have all ingredients!",
-    fridgeMissingPrefix: "🛒 Missing:"
+    fridgeMissingPrefix: "🛒 Missing:",
+    upvasOff: "🙏 Upvas Mode: OFF",
+    upvasOn: "🙏 Upvas Mode: ON (Fasting Only)",
+    regenWeekBtn: "🔄 New Week Plan",
+    swapBtn: "🔄 Swap",
+    groceryHeading: "🛒 Weekly Grocery List",
+    clearGroceryBtn: "Clear Checks",
+    shareGroceryBtn: "💬 Share Grocery List",
+    grocerySharePrefix: "This week's grocery list:"
   }
 };
 
@@ -157,6 +173,28 @@ const fridgeHeading = document.getElementById("fridge-heading");
 
 let selectedFridgeKeys = [];
 let activeMissingMap = null;
+
+const upvasToggleBtn = document.getElementById("upvas-toggle-btn");
+const regenWeekBtn = document.getElementById("regen-week-btn");
+const weekListEl = document.getElementById("week-list");
+const groceryHeadingEl = document.getElementById("grocery-heading");
+const groceryListEl = document.getElementById("grocery-list");
+const clearGroceryBtn = document.getElementById("clear-grocery-btn");
+const shareGroceryBtn = document.getElementById("share-grocery-btn");
+
+const WEEK_DAYS = [
+  { key: "mon", mr: "सोमवार", en: "Monday" },
+  { key: "tue", mr: "मंगळवार", en: "Tuesday" },
+  { key: "wed", mr: "बुधवार", en: "Wednesday" },
+  { key: "thu", mr: "गुरुवार", en: "Thursday" },
+  { key: "fri", mr: "शुक्रवार", en: "Friday" },
+  { key: "sat", mr: "शनिवार", en: "Saturday" },
+  { key: "sun", mr: "रविवार", en: "Sunday" }
+];
+
+let upvasMode = localStorage.getItem("aai_upvas_mode") === "true";
+let weekPlan = JSON.parse(localStorage.getItem("aai_week_plan") || "null");
+let groceryChecked = JSON.parse(localStorage.getItem("aai_grocery_checked") || "{}");
 
 const aiQueryInput = document.getElementById("ai-query");
 const voiceBtn = document.getElementById("voice-btn");
@@ -211,9 +249,20 @@ function isCookedRecently(dishId) {
 }
 
 function getEligiblePool() {
-  if (includeRecentDishes) return [...MAHARASHTRIAN_DISHES];
-  const fresh = MAHARASHTRIAN_DISHES.filter((d) => !isCookedRecently(d.id));
-  return fresh.length > 0 ? fresh : [...MAHARASHTRIAN_DISHES];
+  let base = [...MAHARASHTRIAN_DISHES];
+  if (upvasMode) {
+    const upvasOnly = base.filter((d) => d.tags.includes("upvas"));
+    return upvasOnly.length > 0 ? upvasOnly : base;
+  }
+  if (includeRecentDishes) return base;
+  const fresh = base.filter((d) => !isCookedRecently(d.id));
+  return fresh.length > 0 ? fresh : base;
+}
+
+function updateUpvasUI() {
+  upvasToggleBtn.textContent = upvasMode ? t("upvasOn") : t("upvasOff");
+  upvasToggleBtn.classList.toggle("active", upvasMode);
+  upvasToggleBtn.setAttribute("aria-pressed", String(upvasMode));
 }
 
 function updateRecentToggleUI() {
@@ -266,13 +315,18 @@ function applyLanguage() {
   showMoreBtn.textContent = t("showMore");
 
   document.getElementById("week-heading").textContent = t("weekHeading");
-  document.getElementById("week-placeholder-text").textContent = t("weekPlaceholder");
+  regenWeekBtn.textContent = t("regenWeekBtn");
+  groceryHeadingEl.textContent = t("groceryHeading");
+  clearGroceryBtn.textContent = t("clearGroceryBtn");
+  shareGroceryBtn.textContent = t("shareGroceryBtn");
   document.getElementById("fav-heading").textContent = t("favHeading");
   fridgeToggleBtn.textContent = t("fridgeToggleBtn");
   fridgeHeading.textContent = t("fridgeHeading");
   fridgeClearBtn.textContent = t("fridgeClearBtn");
   fridgeSearchBtn.textContent = t("fridgeSearchBtn");
+  updateUpvasUI();
   renderFridgeGrid();
+  renderWeekTab();
 
   document.querySelectorAll(".chip").forEach((chip) => {
     chip.textContent = chip.getAttribute(`data-label-${currentLang}`);
@@ -464,9 +518,110 @@ function switchTab(tabName) {
   document.querySelectorAll(".nav-tab").forEach((btn) => {
     btn.classList.toggle("active", btn.getAttribute("data-tab") === tabName);
   });
+  if (tabName === "week") renderWeekTab();
   if (tabName === "favorites") renderFavoritesTab();
   window.scrollTo({ top: 0, behavior: "smooth" });
 }
+
+// Weekly Planner + Swap + Grocery List + Upvas Mode
+function generateWeekPlan() {
+  const pool = [...MAHARASHTRIAN_DISHES].sort(() => Math.random() - 0.5);
+  const plan = {};
+  WEEK_DAYS.forEach((day, idx) => {
+    plan[day.key] = pool[idx % pool.length].id;
+  });
+  weekPlan = plan;
+  localStorage.setItem("aai_week_plan", JSON.stringify(weekPlan));
+}
+
+function swapDayDish(dayKey) {
+  if (!weekPlan) generateWeekPlan();
+  const currentId = weekPlan[dayKey];
+  const pool = getEligiblePool();
+  const usedIds = new Set(Object.values(weekPlan));
+  const candidates = pool.filter((d) => d.id !== currentId && !usedIds.has(d.id));
+  const fallback = pool.filter((d) => d.id !== currentId);
+  const choices = candidates.length > 0 ? candidates : (fallback.length > 0 ? fallback : MAHARASHTRIAN_DISHES);
+  const next = choices[Math.floor(Math.random() * choices.length)];
+  weekPlan[dayKey] = next.id;
+  localStorage.setItem("aai_week_plan", JSON.stringify(weekPlan));
+  renderWeekTab();
+}
+
+function renderWeekTab() {
+  if (!weekPlan) generateWeekPlan();
+  weekListEl.innerHTML = "";
+
+  const ingredientCounts = {};
+
+  WEEK_DAYS.forEach((day) => {
+    const dish = MAHARASHTRIAN_DISHES.find((d) => d.id === weekPlan[day.key]) || MAHARASHTRIAN_DISHES[0];
+    dish.ingredients.forEach((ing) => {
+      const key = ing.toLowerCase();
+      ingredientCounts[key] = (ingredientCounts[key] || 0) + 1;
+    });
+
+    const row = document.createElement("article");
+    row.className = "week-day-card";
+    row.innerHTML = `
+      <div class="week-day-name">${currentLang === "mr" ? day.mr : day.en}</div>
+      <div class="week-dish-title">${getDishTitle(dish)}</div>
+      <div class="dish-subtitle">${getDishSubtitle(dish)} • ⏱️ ${dish.prepTime} ${t("minsUnit")}</div>
+      <button class="btn-outline swap-day-btn" type="button">${t("swapBtn")}</button>
+    `;
+    row.querySelector(".swap-day-btn").addEventListener("click", () => swapDayDish(day.key));
+    weekListEl.appendChild(row);
+  });
+
+  // Render Grocery List
+  groceryListEl.innerHTML = "";
+  const sortedItems = Object.entries(ingredientCounts).sort((a, b) => b[1] - a[1]);
+  const shareLines = [];
+
+  sortedItems.forEach(([item, count]) => {
+    const labelText = count > 1 ? `${item} (×${count})` : item;
+    if (!groceryChecked[item]) {
+      shareLines.push(`• ${labelText}`);
+    }
+    const li = document.createElement("li");
+    const isChecked = Boolean(groceryChecked[item]);
+    li.innerHTML = `<label><input type="checkbox" ${isChecked ? "checked" : ""} /> <span>${labelText}</span></label>`;
+    li.querySelector("input").addEventListener("change", (e) => {
+      groceryChecked[item] = e.target.checked;
+      localStorage.setItem("aai_grocery_checked", JSON.stringify(groceryChecked));
+      updateGroceryShareLink(sortedItems);
+    });
+    groceryListEl.appendChild(li);
+  });
+
+  updateGroceryShareLink(sortedItems);
+}
+
+function updateGroceryShareLink(sortedItems) {
+  const remaining = sortedItems
+    .filter(([item]) => !groceryChecked[item])
+    .map(([item, count]) => (count > 1 ? `• ${item} (×${count})` : `• ${item}`));
+  const body = `${t("grocerySharePrefix")}\n${remaining.join("\n")}`;
+  shareGroceryBtn.href = `https://wa.me/?text=${encodeURIComponent(body)}`;
+}
+
+upvasToggleBtn.addEventListener("click", () => {
+  upvasMode = !upvasMode;
+  localStorage.setItem("aai_upvas_mode", String(upvasMode));
+  updateUpvasUI();
+  applyFilters();
+});
+
+regenWeekBtn.addEventListener("click", () => {
+  generateWeekPlan();
+  renderWeekTab();
+});
+
+clearGroceryBtn.addEventListener("click", () => {
+  groceryChecked = {};
+  localStorage.setItem("aai_grocery_checked", JSON.stringify(groceryChecked));
+  renderWeekTab();
+});
 
 // Fridge Picture Picker ("What's in my fridge")
 function renderFridgeGrid() {

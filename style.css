@@ -259,8 +259,73 @@ button:active {
   gap: 10px;
 }
 
-.fridge-open-btn {
+.fridge-open-btn,
+.upvas-btn {
   width: 100%;
+}
+
+.upvas-btn.active {
+  background: #7C2D12;
+  color: #FFFFFF;
+  border-color: #7C2D12;
+}
+
+/* Weekly Planner & Grocery List */
+.week-header-row {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  margin-bottom: 14px;
+}
+
+.week-list {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+  margin-bottom: 20px;
+}
+
+.week-day-card {
+  background: var(--card-bg);
+  border: 2px solid var(--border-light);
+  border-radius: 14px;
+  padding: 14px;
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+
+.week-day-name {
+  font-size: 18px;
+  font-weight: 800;
+  color: var(--primary);
+}
+
+.week-dish-title {
+  font-size: 22px;
+  font-weight: 700;
+  color: var(--text);
+}
+
+.grocery-card {
+  background: var(--card-bg);
+  border: 2px solid var(--border-light);
+  border-radius: 16px;
+  padding: 16px;
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+}
+
+.grocery-header {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+.grocery-share {
+  width: 100%;
+  margin-top: 6px;
 }
 
 .fridge-panel {
