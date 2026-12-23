@@ -33,7 +33,23 @@ const UI_STRINGS = {
     tipLabel: "💡 खास टीप:",
     minsUnit: "मिनिटे",
     makeTonight: "✅ आज हे बनवायचं",
-    serveWithPrefix: "सोबत:"
+    viewStepsBtn: "📖 पायऱ्या पहा",
+    serveWithPrefix: "सोबत:",
+    readAloud: "🔊 वाचून दाखवा",
+    stopReading: "⏹️ थांबवा",
+    speechUnsupported: "या फोनवर वाचून दाखवण्याची सुविधा उपलब्ध नाही.",
+    wakeLockOn: "🔆 स्क्रीन चालू राहील",
+    wakeLockBtnOn: "🔆 स्क्रीन चालू आहे",
+    wakeLockBtnOff: "🔆 स्क्रीन चालू ठेवा",
+    wakeLockUnsupported: "स्क्रीन वेक लॉक उपलब्ध नाही — फोनची स्क्रीन सेटिंग तपासा.",
+    stepLabel: "पायरी",
+    prevStep: "⬅️ मागील",
+    nextStep: "पुढील ➡️",
+    doneStep: "✅ पूर्ण झाले",
+    step1Title: "१. साहित्य तयार ठेवा",
+    step2Title: "२. खास कृती / टीप",
+    step3Title: "३. गरमागरम वाढा",
+    recipeDataNote: "टीप: ही माहिती मूळ यादीतील साहित्य, खास टीप आणि जोडपदार्थांवर आधारित आहे."
   },
   en: {
     greeting: "Hello, Sonu chi Mummy! 🙏",
@@ -67,7 +83,23 @@ const UI_STRINGS = {
     tipLabel: "💡 Tip:",
     minsUnit: "mins",
     makeTonight: "✅ Make This Tonight",
-    serveWithPrefix: "Serve with:"
+    viewStepsBtn: "📖 Step-by-Step",
+    serveWithPrefix: "Serve with:",
+    readAloud: "🔊 Read Aloud",
+    stopReading: "⏹️ Stop",
+    speechUnsupported: "Read-aloud is not supported on this browser.",
+    wakeLockOn: "🔆 Screen will stay awake while cooking",
+    wakeLockBtnOn: "🔆 Screen Awake",
+    wakeLockBtnOff: "🔆 Keep Screen On",
+    wakeLockUnsupported: "Wake Lock not supported on this browser.",
+    stepLabel: "Step",
+    prevStep: "⬅️ Prev",
+    nextStep: "Next ➡️",
+    doneStep: "✅ Done",
+    step1Title: "1. Prep Ingredients",
+    step2Title: "2. Cooking Tip & Prep",
+    step3Title: "3. Serve With",
+    recipeDataNote: "Note: Steps are structured directly from verified ingredients, tips, and pairings in dishes.js."
   }
 };
 
@@ -92,6 +124,19 @@ const tonightPlanBanner = document.getElementById("tonight-plan");
 const planDishName = document.getElementById("plan-dish-name");
 const planDishPair = document.getElementById("plan-dish-pair");
 const clearPlanBtn = document.getElementById("clear-plan-btn");
+
+const recipeModal = document.getElementById("recipe-modal");
+const recipeModalTitle = document.getElementById("recipe-modal-title");
+const recipeModalSub = document.getElementById("recipe-modal-sub");
+const closeRecipeBtn = document.getElementById("close-recipe-btn");
+const readAloudBtn = document.getElementById("read-aloud-btn");
+const wakelockBtn = document.getElementById("wakelock-btn");
+const wakelockStatus = document.getElementById("wakelock-status");
+const stepProgress = document.getElementById("step-progress");
+const stepCard = document.getElementById("step-card");
+const prevStepBtn = document.getElementById("prev-step-btn");
+const nextStepBtn = document.getElementById("next-step-btn");
+const recipeDataNote = document.getElementById("recipe-data-note");
 
 let currentLang = localStorage.getItem("aai_lang") || "mr";
 let currentTab = "today";
@@ -207,10 +252,14 @@ function createDishCard(dish) {
     <p><strong>${t("ingredientsLabel")}</strong> ${dish.ingredients.join(", ")}</p>
     <p><strong>${t("pairLabel")}</strong> ${dish.pairWith.join(", ")}</p>
     <div class="dish-tip">${t("tipLabel")} ${dish.tip}</div>
-    <button class="btn-primary select-dinner-btn" type="button" data-id="${dish.id}">${t("makeTonight")}</button>
+    <div class="card-actions">
+      <button class="btn-outline view-steps-btn" type="button" data-id="${dish.id}">${t("viewStepsBtn")}</button>
+      <button class="btn-primary select-dinner-btn" type="button" data-id="${dish.id}">${t("makeTonight")}</button>
+    </div>
   `;
 
   card.querySelector(".fav-btn").addEventListener("click", () => toggleFavorite(dish.id));
+  card.querySelector(".view-steps-btn").addEventListener("click", () => openRecipeModal(dish));
   card.querySelector(".select-dinner-btn").addEventListener("click", () => setTonightPlan(dish));
   return card;
 }
@@ -306,6 +355,174 @@ function switchTab(tabName) {
   if (tabName === "favorites") renderFavoritesTab();
   window.scrollTo({ top: 0, behavior: "smooth" });
 }
+
+// Step-by-Step Recipe Modal + Read Aloud + Screen Wake Lock
+let activeRecipeDish = null;
+let activeSteps = [];
+let currentStepIdx = 0;
+let wakeLockSentinel = null;
+let isSpeaking = false;
+
+function buildDishSteps(dish) {
+  return [
+    {
+      title: t("step1Title"),
+      type: "checklist",
+      items: dish.ingredients,
+      speechText: `${getDishTitle(dish)}. ${t("step1Title")}: ${dish.ingredients.join(", ")}.`
+    },
+    {
+      title: t("step2Title"),
+      type: "text",
+      body: `${dish.tip} (⏱️ ${dish.prepTime} ${t("minsUnit")}, 🌶️ ${dish.spice})`,
+      speechText: `${t("step2Title")}: ${dish.tip}`
+    },
+    {
+      title: t("step3Title"),
+      type: "text",
+      body: `${t("serveWithPrefix")} ${dish.pairWith.join(", ")}`,
+      speechText: `${t("step3Title")}: ${dish.pairWith.join(", ")}.`
+    }
+  ];
+}
+
+function stopReading() {
+  if ("speechSynthesis" in window) {
+    window.speechSynthesis.cancel();
+  }
+  isSpeaking = false;
+  readAloudBtn.textContent = t("readAloud");
+}
+
+function toggleReadAloud() {
+  if (!("speechSynthesis" in window)) {
+    wakelockStatus.textContent = t("speechUnsupported");
+    wakelockStatus.classList.remove("hidden");
+    return;
+  }
+  if (isSpeaking) {
+    stopReading();
+    return;
+  }
+  const step = activeSteps[currentStepIdx];
+  if (!step) return;
+  window.speechSynthesis.cancel();
+  const utter = new SpeechSynthesisUtterance(step.speechText);
+  utter.lang = currentLang === "mr" ? "mr-IN" : "en-IN";
+  utter.rate = 0.95;
+  utter.onend = () => {
+    isSpeaking = false;
+    readAloudBtn.textContent = t("readAloud");
+  };
+  utter.onerror = () => {
+    isSpeaking = false;
+    readAloudBtn.textContent = t("readAloud");
+  };
+  isSpeaking = true;
+  readAloudBtn.textContent = t("stopReading");
+  window.speechSynthesis.speak(utter);
+}
+
+async function requestWakeLock() {
+  if (!("wakeLock" in navigator)) {
+    wakelockBtn.textContent = t("wakeLockBtnOff");
+    wakelockStatus.textContent = t("wakeLockUnsupported");
+    wakelockStatus.classList.remove("hidden");
+    return;
+  }
+  try {
+    wakeLockSentinel = await navigator.wakeLock.request("screen");
+    wakelockBtn.textContent = t("wakeLockBtnOn");
+    wakelockStatus.textContent = t("wakeLockOn");
+    wakelockStatus.classList.remove("hidden");
+    wakeLockSentinel.addEventListener("release", () => {
+      wakeLockSentinel = null;
+      wakelockBtn.textContent = t("wakeLockBtnOff");
+    });
+  } catch (_) {
+    wakelockBtn.textContent = t("wakeLockBtnOff");
+  }
+}
+
+async function releaseWakeLock() {
+  if (wakeLockSentinel) {
+    try {
+      await wakeLockSentinel.release();
+    } catch (_) {}
+    wakeLockSentinel = null;
+  }
+  wakelockBtn.textContent = t("wakeLockBtnOff");
+  wakelockStatus.classList.add("hidden");
+}
+
+function renderRecipeStep() {
+  if (!activeRecipeDish) return;
+  const step = activeSteps[currentStepIdx];
+  stepProgress.textContent = `${t("stepLabel")} ${currentStepIdx + 1} / ${activeSteps.length}`;
+  prevStepBtn.textContent = t("prevStep");
+  prevStepBtn.disabled = currentStepIdx === 0;
+  nextStepBtn.textContent = currentStepIdx === activeSteps.length - 1 ? t("doneStep") : t("nextStep");
+
+  if (step.type === "checklist") {
+    const itemsHtml = step.items
+      .map((item) => `<li><label><input type="checkbox" /> <span>${item}</span></label></li>`)
+      .join("");
+    stepCard.innerHTML = `<h3>${step.title}</h3><ul class="step-checklist">${itemsHtml}</ul>`;
+  } else {
+    stepCard.innerHTML = `<h3>${step.title}</h3><p>${step.body}</p>`;
+  }
+  recipeDataNote.textContent = t("recipeDataNote");
+}
+
+function openRecipeModal(dish) {
+  activeRecipeDish = dish;
+  activeSteps = buildDishSteps(dish);
+  currentStepIdx = 0;
+  recipeModalTitle.textContent = getDishTitle(dish);
+  recipeModalSub.textContent = getDishSubtitle(dish);
+  readAloudBtn.textContent = t("readAloud");
+  recipeModal.classList.remove("hidden");
+  renderRecipeStep();
+  requestWakeLock();
+}
+
+function closeRecipeModal() {
+  stopReading();
+  releaseWakeLock();
+  activeRecipeDish = null;
+  recipeModal.classList.add("hidden");
+}
+
+closeRecipeBtn.addEventListener("click", closeRecipeModal);
+readAloudBtn.addEventListener("click", toggleReadAloud);
+wakelockBtn.addEventListener("click", () => {
+  if (wakeLockSentinel) {
+    releaseWakeLock();
+  } else {
+    requestWakeLock();
+  }
+});
+prevStepBtn.addEventListener("click", () => {
+  if (currentStepIdx > 0) {
+    stopReading();
+    currentStepIdx--;
+    renderRecipeStep();
+  }
+});
+nextStepBtn.addEventListener("click", () => {
+  stopReading();
+  if (currentStepIdx < activeSteps.length - 1) {
+    currentStepIdx++;
+    renderRecipeStep();
+  } else {
+    closeRecipeModal();
+  }
+});
+document.addEventListener("visibilitychange", () => {
+  if (document.visibilityState === "visible" && activeRecipeDish && !wakeLockSentinel) {
+    requestWakeLock();
+  }
+});
 
 // Voice Input (Web Speech API, mr-IN / en-IN with typing fallback)
 let activeRecognition = null;

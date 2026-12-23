@@ -121,6 +121,36 @@
     </section>
   </main>
 
+  <!-- Recipe Step-by-Step Modal -->
+  <div id="recipe-modal" class="recipe-modal hidden" role="dialog" aria-modal="true" aria-labelledby="recipe-modal-title">
+    <div class="recipe-modal-card">
+      <div class="recipe-modal-header">
+        <div>
+          <h2 id="recipe-modal-title" class="section-heading"></h2>
+          <p id="recipe-modal-sub" class="dish-subtitle"></p>
+        </div>
+        <button id="close-recipe-btn" class="btn-outline" type="button" aria-label="Close recipe">✕</button>
+      </div>
+
+      <div class="recipe-controls">
+        <button id="read-aloud-btn" class="btn-primary" type="button">🔊 वाचून दाखवा</button>
+        <button id="wakelock-btn" class="btn-outline" type="button">🔆 स्क्रीन चालू ठेवा</button>
+      </div>
+      <p id="wakelock-status" class="wake-status hidden" aria-live="polite"></p>
+
+      <div class="step-progress" id="step-progress"></div>
+
+      <div id="step-card" class="step-card"></div>
+
+      <div class="step-nav">
+        <button id="prev-step-btn" class="btn-outline" type="button">⬅️ मागील</button>
+        <button id="next-step-btn" class="btn-primary" type="button">पुढील ➡️</button>
+      </div>
+
+      <p id="recipe-data-note" class="recipe-data-note"></p>
+    </div>
+  </div>
+
   <!-- Fixed Bottom Navigation -->
   <nav class="bottom-nav" aria-label="Primary navigation">
     <button class="nav-tab active" type="button" data-tab="today">

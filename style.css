@@ -364,6 +364,114 @@ button:active {
   text-align: center;
 }
 
+.card-actions {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+
+/* Recipe Step-by-Step Modal */
+.recipe-modal {
+  position: fixed;
+  inset: 0;
+  background: rgba(59, 35, 20, 0.72);
+  z-index: 200;
+  display: flex;
+  align-items: flex-end;
+  justify-content: center;
+  padding: 10px;
+}
+
+.recipe-modal-card {
+  background: var(--bg);
+  color: var(--text);
+  width: 100%;
+  max-width: 680px;
+  max-height: 92vh;
+  overflow-y: auto;
+  border-radius: 20px;
+  border: 2px solid var(--border);
+  padding: 18px;
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+}
+
+.recipe-modal-header {
+  display: flex;
+  justify-content: space-between;
+  align-items: flex-start;
+  gap: 10px;
+}
+
+.recipe-controls {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 10px;
+}
+
+.wake-status {
+  font-size: 18px;
+  color: var(--success-text);
+  background: var(--success-bg);
+  border: 1px solid var(--success-border);
+  border-radius: 10px;
+  padding: 8px 12px;
+  font-weight: 600;
+}
+
+.step-progress {
+  font-size: 18px;
+  font-weight: 700;
+  color: var(--primary);
+}
+
+.step-card {
+  background: #FFFFFF;
+  border: 2px solid var(--border-light);
+  border-radius: 14px;
+  padding: 16px;
+  min-height: 150px;
+}
+
+.step-card h3 {
+  font-size: 24px;
+  margin-bottom: 10px;
+  color: var(--text);
+}
+
+.step-checklist {
+  list-style: none;
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+.step-checklist label {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  min-height: 44px;
+  cursor: pointer;
+}
+
+.step-checklist input[type="checkbox"] {
+  width: 24px;
+  height: 24px;
+  accent-color: var(--primary);
+}
+
+.step-nav {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 10px;
+}
+
+.recipe-data-note {
+  font-size: 16px;
+  color: var(--muted);
+}
+
 /* Bottom Navigation */
 .bottom-nav {
   position: fixed;
