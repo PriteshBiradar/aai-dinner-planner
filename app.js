@@ -54,7 +54,15 @@ const UI_STRINGS = {
     whatsappMsg: "आज रात्रीच्या जेवणात:",
     hiddenRecent: "मागील ५ दिवसांत बनवलेले लपवले आहेत • पहा",
     showingRecent: "सर्व पदार्थ दिसत आहेत • ५ दिवसांतले लपवा",
-    cookedRecentlyTag: "५ दिवसांत बनवला"
+    cookedRecentlyTag: "५ दिवसांत बनवला",
+    fridgeToggleBtn: "🥬 फ्रिजमध्ये काय आहे?",
+    fridgeHeading: "तुमच्याकडे असलेले साहित्य निवडा:",
+    fridgeClearBtn: "साफ करा",
+    fridgeSearchBtn: "🍳 या साहित्यातून ३ पदार्थ दाखवा",
+    fridgePickFirst: "कृपया आधी फ्रिजमधील किमान १ साहित्य निवडा.",
+    fridgeResults: "तुमच्या साहित्यानुसार ३ पर्याय",
+    fridgeAllReady: "✅ सर्व मुख्य साहित्य घरी आहे!",
+    fridgeMissingPrefix: "🛒 कमी साहित्य:"
   },
   en: {
     greeting: "Hello, Sonu chi Mummy! 🙏",
@@ -109,9 +117,46 @@ const UI_STRINGS = {
     whatsappMsg: "Tonight's dinner plan:",
     hiddenRecent: "Hiding dishes cooked in last 5 days • Show all",
     showingRecent: "Showing all dishes • Hide last 5 days",
-    cookedRecentlyTag: "Cooked recently"
+    cookedRecentlyTag: "Cooked recently",
+    fridgeToggleBtn: "🥬 What's in my fridge?",
+    fridgeHeading: "Tap ingredients you have:",
+    fridgeClearBtn: "Clear",
+    fridgeSearchBtn: "🍳 Show Top 3 Matches",
+    fridgePickFirst: "Please tap at least 1 ingredient first.",
+    fridgeResults: "Top 3 Matches for Your Fridge",
+    fridgeAllReady: "✅ You have all ingredients!",
+    fridgeMissingPrefix: "🛒 Missing:"
   }
 };
+
+const FRIDGE_ITEMS = [
+  { key: "potato", emoji: "🥔", mr: "बटाटा", en: "Potato", aliases: ["potato"] },
+  { key: "onion", emoji: "🧅", mr: "कांदा", en: "Onion", aliases: ["onion", "spring onion"] },
+  { key: "tomato", emoji: "🍅", mr: "टोमॅटो", en: "Tomato", aliases: ["tomato"] },
+  { key: "bhendi", emoji: "🫛", mr: "भेंडी", en: "Bhendi", aliases: ["bhendi"] },
+  { key: "brinjal", emoji: "🍆", mr: "वांगी", en: "Brinjal", aliases: ["brinjal", "baby brinjal", "large brinjal"] },
+  { key: "methi", emoji: "🌿", mr: "मेथी", en: "Methi", aliases: ["fenugreek leaves"] },
+  { key: "matki", emoji: "🌱", mr: "मटकी", en: "Matki", aliases: ["matki", "sprouted matki"] },
+  { key: "dal", emoji: "🫘", mr: "तूर/चणा डाळ", en: "Dal", aliases: ["toor dal", "chana dal", "moong dal"] },
+  { key: "besan", emoji: "🟡", mr: "बेसन", en: "Besan", aliases: ["besan"] },
+  { key: "rice", emoji: "🍚", mr: "तांदूळ/भात", en: "Rice", aliases: ["rice"] },
+  { key: "poha", emoji: "🥣", mr: "पोहे", en: "Poha", aliases: ["poha"] },
+  { key: "sabudana", emoji: "⚪", mr: "साबुदाणा", en: "Sabudana", aliases: ["sabudana"] },
+  { key: "peanuts", emoji: "🥜", mr: "शेंगदाणे", en: "Peanuts", aliases: ["peanuts", "peanut powder"] },
+  { key: "coconut", emoji: "🥥", mr: "खोबरं", en: "Coconut", aliases: ["coconut"] },
+  { key: "curd", emoji: "🥛", mr: "दही", en: "Curd", aliases: ["curd"] },
+  { key: "jowar", emoji: "🫓", mr: "ज्वारी पीठ", en: "Jowar Flour", aliases: ["jowar flour", "thalipeeth bhajani", "wheat flour"] }
+];
+
+const fridgeToggleBtn = document.getElementById("fridge-toggle-btn");
+const fridgePanel = document.getElementById("fridge-panel");
+const fridgeGrid = document.getElementById("fridge-grid");
+const fridgeClearBtn = document.getElementById("fridge-clear-btn");
+const fridgeSearchBtn = document.getElementById("fridge-search-btn");
+const fridgeHeading = document.getElementById("fridge-heading");
+
+let selectedFridgeKeys = [];
+let activeMissingMap = null;
 
 const aiQueryInput = document.getElementById("ai-query");
 const voiceBtn = document.getElementById("voice-btn");
@@ -223,6 +268,11 @@ function applyLanguage() {
   document.getElementById("week-heading").textContent = t("weekHeading");
   document.getElementById("week-placeholder-text").textContent = t("weekPlaceholder");
   document.getElementById("fav-heading").textContent = t("favHeading");
+  fridgeToggleBtn.textContent = t("fridgeToggleBtn");
+  fridgeHeading.textContent = t("fridgeHeading");
+  fridgeClearBtn.textContent = t("fridgeClearBtn");
+  fridgeSearchBtn.textContent = t("fridgeSearchBtn");
+  renderFridgeGrid();
 
   document.querySelectorAll(".chip").forEach((chip) => {
     chip.textContent = chip.getAttribute(`data-label-${currentLang}`);
@@ -283,6 +333,14 @@ function toggleFavorite(dishId) {
 
 function createDishCard(dish) {
   const isFav = favorites.includes(dish.id);
+  const missingList = activeMissingMap ? activeMissingMap[dish.id] : null;
+  let missingBadgeHtml = "";
+  if (Array.isArray(missingList)) {
+    missingBadgeHtml =
+      missingList.length === 0
+        ? `<div class="missing-badge ready">${t("fridgeAllReady")}</div>`
+        : `<div class="missing-badge">${t("fridgeMissingPrefix")} ${missingList.join(", ")} (${missingList.length})</div>`;
+  }
   const card = document.createElement("article");
   card.className = "dish-card";
   card.innerHTML = `
@@ -295,6 +353,7 @@ function createDishCard(dish) {
         ${isFav ? "❤️" : "🤍"}
       </button>
     </div>
+    ${missingBadgeHtml}
     <div class="dish-meta">
       <span class="meta-pill">⏱️ ${dish.prepTime} ${t("minsUnit")}</span>
       <span class="meta-pill">🌶️ ${dish.spice}</span>
@@ -343,6 +402,7 @@ function renderFavoritesTab() {
 }
 
 function handleAskAI(customQuery) {
+  activeMissingMap = null;
   const query = typeof customQuery === "string" ? customQuery : aiQueryInput.value.trim();
   if (!query) {
     handleSurpriseMe();
@@ -365,6 +425,7 @@ function handleAskAI(customQuery) {
 }
 
 function handleSurpriseMe() {
+  activeMissingMap = null;
   const { main, sides, greeting } = getTodaysSpecialThali(getEligiblePool(), currentLang);
   const displayTitle = getDishTitle(main);
   aiResponseText.innerHTML = formatMarkdownBold(
@@ -378,6 +439,7 @@ function handleSurpriseMe() {
 }
 
 function applyFilters() {
+  activeMissingMap = null;
   let filtered = getEligiblePool();
   const maxTime = timeFilter.value ? Number(timeFilter.value) : null;
   const tag = tagFilter.value;
@@ -405,6 +467,86 @@ function switchTab(tabName) {
   if (tabName === "favorites") renderFavoritesTab();
   window.scrollTo({ top: 0, behavior: "smooth" });
 }
+
+// Fridge Picture Picker ("What's in my fridge")
+function renderFridgeGrid() {
+  fridgeGrid.innerHTML = "";
+  FRIDGE_ITEMS.forEach((item) => {
+    const isSelected = selectedFridgeKeys.includes(item.key);
+    const btn = document.createElement("button");
+    btn.type = "button";
+    btn.className = `fridge-item${isSelected ? " selected" : ""}`;
+    btn.setAttribute("aria-pressed", String(isSelected));
+    btn.innerHTML = `<span class="fridge-emoji" aria-hidden="true">${item.emoji}</span><span>${currentLang === "mr" ? item.mr : item.en}</span>`;
+    btn.addEventListener("click", () => {
+      if (selectedFridgeKeys.includes(item.key)) {
+        selectedFridgeKeys = selectedFridgeKeys.filter((k) => k !== item.key);
+      } else {
+        selectedFridgeKeys.push(item.key);
+      }
+      renderFridgeGrid();
+    });
+    fridgeGrid.appendChild(btn);
+  });
+}
+
+function findDishesByFridge() {
+  if (selectedFridgeKeys.length === 0) {
+    aiResponseText.textContent = t("fridgePickFirst");
+    aiResponseBox.classList.remove("hidden");
+    return;
+  }
+
+  const ownedAliases = new Set();
+  selectedFridgeKeys.forEach((key) => {
+    const item = FRIDGE_ITEMS.find((f) => f.key === key);
+    if (item) item.aliases.forEach((a) => ownedAliases.add(a));
+  });
+
+  const pantryStaples = new Set(["salt", "oil", "ghee", "turmeric", "mustard seeds", "cumin", "hing", "curry leaves", "green chilli", "garlic", "coriander", "lemon"]);
+  const scored = getEligiblePool().map((dish) => {
+    const missing = [];
+    let matchedCount = 0;
+    dish.ingredients.forEach((ing) => {
+      const low = ing.toLowerCase();
+      if (ownedAliases.has(low)) {
+        matchedCount++;
+      } else if (!pantryStaples.has(low)) {
+        missing.push(ing);
+      }
+    });
+    return { dish, missing, matchedCount };
+  });
+
+  // Sort strictly by fewest missing ingredients, then most matched ingredients
+  scored.sort((a, b) => {
+    if (a.missing.length !== b.missing.length) return a.missing.length - b.missing.length;
+    return b.matchedCount - a.matchedCount;
+  });
+
+  activeMissingMap = {};
+  scored.forEach((entry) => {
+    activeMissingMap[entry.dish.id] = entry.missing;
+  });
+
+  aiResponseBox.classList.add("hidden");
+  resultsHeading.textContent = t("fridgeResults");
+  currentList = scored.map((s) => s.dish);
+  pageOffset = 0;
+  renderCurrentList();
+}
+
+fridgeToggleBtn.addEventListener("click", () => {
+  fridgePanel.classList.toggle("hidden");
+  renderFridgeGrid();
+});
+fridgeClearBtn.addEventListener("click", () => {
+  selectedFridgeKeys = [];
+  activeMissingMap = null;
+  renderFridgeGrid();
+  applyFilters();
+});
+fridgeSearchBtn.addEventListener("click", findDishesByFridge);
 
 // Step-by-Step Recipe Modal + Read Aloud + Screen Wake Lock
 let activeRecipeDish = null;

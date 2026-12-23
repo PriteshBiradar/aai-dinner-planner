@@ -58,7 +58,17 @@
 
         <div class="secondary-actions">
           <button id="surprise-btn" class="btn-secondary" type="button">🎲 मला सरप्राइज द्या</button>
+          <button id="fridge-toggle-btn" class="btn-outline fridge-open-btn" type="button">🥬 फ्रिजमध्ये काय आहे?</button>
         </div>
+
+        <section id="fridge-panel" class="fridge-panel hidden" aria-label="Fridge ingredient picker">
+          <div class="fridge-header">
+            <h3 id="fridge-heading" class="fridge-title">तुमच्याकडे असलेले साहित्य निवडा:</h3>
+            <button id="fridge-clear-btn" class="btn-outline" type="button">साफ करा</button>
+          </div>
+          <div id="fridge-grid" class="fridge-grid"></div>
+          <button id="fridge-search-btn" class="btn-primary main-cta" type="button">🍳 या साहित्यातून ३ पदार्थ दाखवा</button>
+        </section>
 
         <div class="quick-prompts" role="group" aria-label="Quick mood and ingredient tags">
           <button class="chip" type="button" data-query="jhatpat quick dinner" data-label-mr="⚡ झटपट" data-label-en="⚡ Quick">⚡ झटपट</button>
