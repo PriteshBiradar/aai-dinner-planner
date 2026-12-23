@@ -1,103 +1,137 @@
 <!DOCTYPE html>
-<html lang="en">
+<html lang="mr">
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>Aai's Dinner Planner — आज रात्री काय बनवायचं?</title>
+  <title>आईचा डिनर प्लॅनर — Aai's Dinner Planner</title>
   <link rel="manifest" href="manifest.json" />
-  <meta name="theme-color" content="#c2410c" />
+  <meta name="theme-color" content="#B45309" />
   <link rel="stylesheet" href="style.css" />
 </head>
 <body>
-  <header class="hero">
-    <div class="hero-content">
-      <span class="badge">100% Free • Works Offline • Made for Mom ❤️</span>
-      <h1>Aai's Dinner Planner</h1>
-      <p class="marathi-sub">आज रात्री जेवणात काय बनवायचं? (What's for tonight's dinner?)</p>
+  <header class="top-bar">
+    <div class="top-bar-inner">
+      <div class="greeting-block">
+        <h1 id="greeting-text" class="page-heading">नमस्कार, सोनूची मम्मी! 🙏</h1>
+        <p id="sub-greeting" class="sub-greeting">आज रात्री जेवणात काय बनवायचं?</p>
+      </div>
+      <button id="lang-toggle-btn" class="lang-toggle" type="button" aria-label="Change language">
+        मराठी / EN
+      </button>
     </div>
   </header>
 
   <main class="container">
-    <!-- Tonight's Selected Plan Banner -->
-    <section id="tonight-plan" class="tonight-banner hidden">
-      <div>
-        <span class="plan-label">✅ Tonight's Dinner Plan</span>
-        <h2 id="plan-dish-name"></h2>
-        <p id="plan-dish-pair"></p>
-      </div>
-      <button id="clear-plan-btn" class="btn-secondary">Change</button>
-    </section>
-
-    <!-- AI Assistant Card -->
-    <section class="ai-card">
-      <div class="ai-header">
-        <div class="ai-avatar">👩‍🍳</div>
-        <div>
-          <h2>Ask Aai's Kitchen AI</h2>
-          <p>Type what ingredients you have or your mood (English or Marathi!)</p>
+    <!-- TAB 1: आज (Today) -->
+    <section id="tab-today" class="tab-view">
+      <!-- Tonight's Selected Plan Banner -->
+      <section id="tonight-plan" class="tonight-banner hidden" aria-live="polite">
+        <div class="tonight-info">
+          <span id="plan-label" class="plan-label">✅ आजच्या जेवणाचा बेत ठरला!</span>
+          <h2 id="plan-dish-name" class="section-heading"></h2>
+          <p id="plan-dish-pair"></p>
         </div>
-      </div>
+        <button id="clear-plan-btn" class="btn-outline" type="button">बदला</button>
+      </section>
 
-      <div class="ai-input-row">
-        <input
-          type="text"
-          id="ai-query"
-          placeholder="e.g. 'jhatpat 20 min dinner', 'bhendi aahe', 'light comfort food', 'upvas'..."
-        />
-        <button id="ask-ai-btn" class="btn-primary">Ask AI ✨</button>
-        <button id="surprise-btn" class="btn-accent" title="Pick a random Maharashtrian Thali">🎲 Surprise Me</button>
-      </div>
+      <!-- Main Action Card -->
+      <section class="ai-card">
+        <h2 id="ask-heading" class="section-heading">आज काय बनवायचं?</h2>
+        <p id="ask-sub" class="muted-text">साहित्य किंवा मूड लिहा — ३ झटपट पर्याय मिळतील.</p>
 
-      <div class="quick-prompts">
-        <button class="chip" data-query="jhatpat quick dinner">⚡ Jhatpat (Quick)</button>
-        <button class="chip" data-query="light healthy comfort">🥣 Light & Healthy</button>
-        <button class="chip" data-query="spicy chatpata">🌶️ Spicy</button>
-        <button class="chip" data-query="batata potato">🥔 Batata (Potato)</button>
-        <button class="chip" data-query="upvas fasting">🙏 Upvas</button>
-        <button class="chip" data-query="festive special">🎉 Special / Festive</button>
-      </div>
+        <div class="ai-input-row">
+          <input
+            type="text"
+            id="ai-query"
+            placeholder="उदा. झटपट, बटाटा, भेंडी, उपवास, हलकं..."
+            aria-label="Search or ask for dinner ideas"
+          />
+          <button id="ask-ai-btn" class="btn-primary main-cta" type="button">सुचवा ✨</button>
+        </div>
 
-      <div id="ai-response-box" class="ai-response hidden">
-        <p id="ai-response-text"></p>
+        <div class="secondary-actions">
+          <button id="surprise-btn" class="btn-secondary" type="button">🎲 मला सरप्राइज द्या</button>
+        </div>
+
+        <div class="quick-prompts" role="group" aria-label="Quick mood and ingredient tags">
+          <button class="chip" type="button" data-query="jhatpat quick dinner" data-label-mr="⚡ झटपट" data-label-en="⚡ Quick">⚡ झटपट</button>
+          <button class="chip" type="button" data-query="light healthy comfort" data-label-mr="🥣 हलकं आणि पौष्टिक" data-label-en="🥣 Light & Healthy">🥣 हलकं आणि पौष्टिक</button>
+          <button class="chip" type="button" data-query="spicy chatpata" data-label-mr="🌶️ झणझणीत" data-label-en="🌶️ Spicy">🌶️ झणझणीत</button>
+          <button class="chip" type="button" data-query="batata potato" data-label-mr="🥔 बटाटा" data-label-en="🥔 Batata">🥔 बटाटा</button>
+          <button class="chip" type="button" data-query="upvas fasting" data-label-mr="🙏 उपवास" data-label-en="🙏 Upvas">🙏 उपवास</button>
+          <button class="chip" type="button" data-query="festive special" data-label-mr="🎉 खास बेत" data-label-en="🎉 Special">🎉 खास बेत</button>
+        </div>
+
+        <div id="ai-response-box" class="ai-response hidden" aria-live="polite">
+          <p id="ai-response-text"></p>
+        </div>
+      </section>
+
+      <!-- Filters -->
+      <section class="filter-bar">
+        <div class="filter-group">
+          <label id="time-filter-label" for="time-filter">⏱️ वेळ:</label>
+          <select id="time-filter">
+            <option value="" data-mr="कोणतीही वेळ" data-en="Any Time">कोणतीही वेळ</option>
+            <option value="20" data-mr="२० मिनिटांत" data-en="Under 20 mins">२० मिनिटांत</option>
+            <option value="30" data-mr="३० मिनिटांत" data-en="Under 30 mins">३० मिनिटांत</option>
+          </select>
+        </div>
+        <div class="filter-group">
+          <label id="tag-filter-label" for="tag-filter">🍽️ प्रकार:</label>
+          <select id="tag-filter">
+            <option value="" data-mr="सर्व पदार्थ" data-en="All Dishes">सर्व पदार्थ</option>
+            <option value="quick" data-mr="झटपट" data-en="Quick & Easy">झटपट</option>
+            <option value="light" data-mr="हलकं जेवण" data-en="Light Dinner">हलकं जेवण</option>
+            <option value="healthy" data-mr="पौष्टिक" data-en="Healthy & Protein">पौष्टिक</option>
+            <option value="comfort" data-mr="घरगुती" data-en="Comfort Food">घरगुती</option>
+            <option value="upvas" data-mr="उपवास" data-en="Upvas (Fasting)">उपवास</option>
+            <option value="festive" data-mr="सणासुदीचा बेत" data-en="Festive / Special">सणासुदीचा बेत</option>
+          </select>
+        </div>
+        <button id="reset-filters-btn" class="btn-outline" type="button">रीसेट</button>
+      </section>
+
+      <!-- 3 Suggestions -->
+      <section>
+        <h2 id="results-heading" class="section-heading">आजचे ३ पर्याय</h2>
+        <div id="dishes-grid" class="dishes-grid"></div>
+        <div id="more-wrap" class="more-wrap hidden">
+          <button id="show-more-btn" class="btn-secondary" type="button">पुढचे ३ पहा</button>
+        </div>
+      </section>
+    </section>
+
+    <!-- TAB 2: आठवडा (Week) -->
+    <section id="tab-week" class="tab-view hidden">
+      <div class="info-card">
+        <h2 id="week-heading" class="section-heading">आठवड्याचा बेत</h2>
+        <p id="week-placeholder-text">लवकरच पूर्ण ७ दिवसांचा डिनर प्लॅनर आणि किराणा यादी येथे दिसेल!</p>
       </div>
     </section>
 
-    <!-- Filter Bar -->
-    <section class="filter-bar">
-      <div class="filter-group">
-        <label for="time-filter">⏱️ Prep Time:</label>
-        <select id="time-filter">
-          <option value="">Any Time</option>
-          <option value="20">Under 20 mins</option>
-          <option value="30">Under 30 mins</option>
-        </select>
-      </div>
-      <div class="filter-group">
-        <label for="tag-filter">🍽️ Mood / Style:</label>
-        <select id="tag-filter">
-          <option value="">All Dishes</option>
-          <option value="quick">Quick & Easy</option>
-          <option value="light">Light Dinner</option>
-          <option value="healthy">Healthy & Protein</option>
-          <option value="comfort">Comfort Food</option>
-          <option value="upvas">Upvas (Fasting)</option>
-          <option value="festive">Festive / Special</option>
-          <option value="favorites">❤️ Mom's Favorites</option>
-        </select>
-      </div>
-      <button id="reset-filters-btn" class="btn-text">Reset</button>
-    </section>
-
-    <!-- Dish Recommendations Grid -->
-    <section>
-      <h2 id="results-heading" class="section-title">All Maharashtrian Dinner Ideas</h2>
-      <div id="dishes-grid" class="dishes-grid"></div>
+    <!-- TAB 3: आवडते (Favorites) -->
+    <section id="tab-favorites" class="tab-view hidden">
+      <h2 id="fav-heading" class="section-heading">आवडते पदार्थ ❤️</h2>
+      <div id="favorites-grid" class="dishes-grid"></div>
     </section>
   </main>
 
-  <footer class="footer">
-    <p>Made with ❤️ for Mom • Zero API Cost • Authentic Maharashtrian Recipes</p>
-  </footer>
+  <!-- Fixed Bottom Navigation -->
+  <nav class="bottom-nav" aria-label="Primary navigation">
+    <button class="nav-tab active" type="button" data-tab="today">
+      <span class="nav-icon" aria-hidden="true">🍛</span>
+      <span class="nav-label" data-mr="आज" data-en="Today">आज</span>
+    </button>
+    <button class="nav-tab" type="button" data-tab="week">
+      <span class="nav-icon" aria-hidden="true">📅</span>
+      <span class="nav-label" data-mr="आठवडा" data-en="Week">आठवडा</span>
+    </button>
+    <button class="nav-tab" type="button" data-tab="favorites">
+      <span class="nav-icon" aria-hidden="true">❤️</span>
+      <span class="nav-label" data-mr="आवडते" data-en="Favorites">आवडते</span>
+    </button>
+  </nav>
 
   <script src="dishes.js"></script>
   <script src="ai-engine.js"></script>

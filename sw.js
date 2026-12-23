@@ -1,4 +1,4 @@
-const CACHE_NAME = "aai-dinner-v1";
+const CACHE_NAME = "aai-dinner-v2";
 const ASSETS = [
   "./",
   "./index.html",

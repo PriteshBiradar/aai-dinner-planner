@@ -1,4 +1,67 @@
-// UI Controller for Aai's Dinner Planner
+// UI Controller for Aai's Dinner Planner (Step 1: Home Screen, Greeting, Language Toggle, 3 Suggestions, Bottom Tabs)
+
+const UI_STRINGS = {
+  mr: {
+    greeting: "नमस्कार, सोनूची मम्मी! 🙏",
+    subGreeting: "आज रात्री जेवणात काय बनवायचं?",
+    langBtn: "English",
+    planLabel: "✅ सोनूची मम्मी, आजच्या जेवणाचा बेत ठरला!",
+    changeBtn: "बदला",
+    askHeading: "आज काय बनवायचं?",
+    askSub: "साहित्य किंवा मूड लिहा — ३ झटपट पर्याय मिळतील.",
+    queryPlaceholder: "उदा. झटपट, बटाटा, भेंडी, उपवास, हलकं...",
+    askBtn: "सुचवा ✨",
+    surpriseBtn: "🎲 मला सरप्राइज द्या",
+    timeLabel: "⏱️ वेळ:",
+    tagLabel: "🍽️ प्रकार:",
+    resetBtn: "रीसेट",
+    resultsToday: "आजचे ३ पर्याय",
+    resultsSurprise: "आजचा खास सरप्राइज बेत",
+    resultsAiPrefix: "तुमच्यासाठी ३ उत्तम पर्याय",
+    showMore: "पुढचे ३ पहा",
+    weekHeading: "आठवड्याचा बेत",
+    weekPlaceholder: "लवकरच पूर्ण ७ दिवसांचा डिनर प्लॅनर आणि किराणा यादी येथे दिसेल!",
+    favHeading: "आवडते पदार्थ ❤️",
+    emptyFav: "सोनूची मम्मी, अजून कोणताही आवडता पदार्थ निवडला नाही. पदार्थावरील ❤️ दाबून जतन करा!",
+    emptyFilter: "सोनूची मम्मी, या फिल्टरनुसार पदार्थ सापडले नाहीत. कृपया रीसेट करा.",
+    ingredientsLabel: "साहित्य:",
+    pairLabel: "सोबत काय वाढायचं:",
+    tipLabel: "💡 खास टीप:",
+    minsUnit: "मिनिटे",
+    makeTonight: "✅ आज हे बनवायचं",
+    serveWithPrefix: "सोबत:"
+  },
+  en: {
+    greeting: "Hello, Sonu chi Mummy! 🙏",
+    subGreeting: "What should we make for dinner tonight?",
+    langBtn: "मराठी",
+    planLabel: "✅ Sonu chi Mummy, tonight's dinner is set!",
+    changeBtn: "Change",
+    askHeading: "What's for dinner tonight?",
+    askSub: "Type an ingredient or mood — get 3 easy ideas.",
+    queryPlaceholder: "e.g. quick, batata, bhendi, upvas, light...",
+    askBtn: "Suggest ✨",
+    surpriseBtn: "🎲 Surprise Me",
+    timeLabel: "⏱️ Time:",
+    tagLabel: "🍽️ Style:",
+    resetBtn: "Reset",
+    resultsToday: "Top 3 Suggestions",
+    resultsSurprise: "Tonight's Surprise Pick",
+    resultsAiPrefix: "Top 3 picks for you",
+    showMore: "Show Next 3",
+    weekHeading: "Weekly Dinner Plan",
+    weekPlaceholder: "The full 7-day dinner planner and grocery list will appear here soon!",
+    favHeading: "Favorite Dishes ❤️",
+    emptyFav: "Sonu chi Mummy, you haven't saved any favorites yet. Tap ❤️ on any dish to save it!",
+    emptyFilter: "Sonu chi Mummy, no dishes match these filters. Please tap Reset.",
+    ingredientsLabel: "Ingredients:",
+    pairLabel: "Serve with:",
+    tipLabel: "💡 Tip:",
+    minsUnit: "mins",
+    makeTonight: "✅ Make This Tonight",
+    serveWithPrefix: "Serve with:"
+  }
+};
 
 const aiQueryInput = document.getElementById("ai-query");
 const askAiBtn = document.getElementById("ask-ai-btn");
@@ -6,21 +69,82 @@ const surpriseBtn = document.getElementById("surprise-btn");
 const aiResponseBox = document.getElementById("ai-response-box");
 const aiResponseText = document.getElementById("ai-response-text");
 const dishesGrid = document.getElementById("dishes-grid");
+const favoritesGrid = document.getElementById("favorites-grid");
 const resultsHeading = document.getElementById("results-heading");
 const timeFilter = document.getElementById("time-filter");
 const tagFilter = document.getElementById("tag-filter");
 const resetFiltersBtn = document.getElementById("reset-filters-btn");
+const langToggleBtn = document.getElementById("lang-toggle-btn");
+const showMoreBtn = document.getElementById("show-more-btn");
+const moreWrap = document.getElementById("more-wrap");
 
 const tonightPlanBanner = document.getElementById("tonight-plan");
 const planDishName = document.getElementById("plan-dish-name");
 const planDishPair = document.getElementById("plan-dish-pair");
 const clearPlanBtn = document.getElementById("clear-plan-btn");
 
+let currentLang = localStorage.getItem("aai_lang") || "mr";
+let currentTab = "today";
 let favorites = JSON.parse(localStorage.getItem("aai_favorites") || "[]");
 let tonightPlan = JSON.parse(localStorage.getItem("aai_tonight_plan") || "null");
+let currentList = [];
+let pageOffset = 0;
+
+function t(key) {
+  return (UI_STRINGS[currentLang] && UI_STRINGS[currentLang][key]) || UI_STRINGS.en[key];
+}
 
 function formatMarkdownBold(text) {
   return text.replace(/\*\*(.*?)\*\*/g, "<strong>$1</strong>");
+}
+
+function getDishTitle(dish) {
+  return currentLang === "mr" ? dish.marathi : dish.name;
+}
+
+function getDishSubtitle(dish) {
+  return currentLang === "mr" ? dish.name : dish.marathi;
+}
+
+function applyLanguage() {
+  document.documentElement.lang = currentLang;
+  document.getElementById("greeting-text").textContent = t("greeting");
+  document.getElementById("sub-greeting").textContent = t("subGreeting");
+  langToggleBtn.textContent = t("langBtn");
+
+  document.getElementById("plan-label").textContent = t("planLabel");
+  clearPlanBtn.textContent = t("changeBtn");
+
+  document.getElementById("ask-heading").textContent = t("askHeading");
+  document.getElementById("ask-sub").textContent = t("askSub");
+  aiQueryInput.placeholder = t("queryPlaceholder");
+  askAiBtn.textContent = t("askBtn");
+  surpriseBtn.textContent = t("surpriseBtn");
+
+  document.getElementById("time-filter-label").textContent = t("timeLabel");
+  document.getElementById("tag-filter-label").textContent = t("tagLabel");
+  resetFiltersBtn.textContent = t("resetBtn");
+  showMoreBtn.textContent = t("showMore");
+
+  document.getElementById("week-heading").textContent = t("weekHeading");
+  document.getElementById("week-placeholder-text").textContent = t("weekPlaceholder");
+  document.getElementById("fav-heading").textContent = t("favHeading");
+
+  document.querySelectorAll(".chip").forEach((chip) => {
+    chip.textContent = chip.getAttribute(`data-label-${currentLang}`);
+  });
+
+  document.querySelectorAll("select option[data-mr]").forEach((opt) => {
+    opt.textContent = opt.getAttribute(`data-${currentLang}`);
+  });
+
+  document.querySelectorAll(".nav-label[data-mr]").forEach((lbl) => {
+    lbl.textContent = lbl.getAttribute(`data-${currentLang}`);
+  });
+
+  renderTonightPlan();
+  renderCurrentList();
+  renderFavoritesTab();
 }
 
 function renderTonightPlan() {
@@ -28,8 +152,8 @@ function renderTonightPlan() {
     tonightPlanBanner.classList.add("hidden");
     return;
   }
-  planDishName.textContent = `${tonightPlan.name} (${tonightPlan.marathi})`;
-  planDishPair.textContent = `Serve with: ${tonightPlan.pairWith.join(", ")} • ⏱️ ${tonightPlan.prepTime} mins`;
+  planDishName.textContent = `${getDishTitle(tonightPlan)} (${getDishSubtitle(tonightPlan)})`;
+  planDishPair.textContent = `${t("serveWithPrefix")} ${tonightPlan.pairWith.join(", ")} • ⏱️ ${tonightPlan.prepTime} ${t("minsUnit")}`;
   tonightPlanBanner.classList.remove("hidden");
 }
 
@@ -47,47 +171,65 @@ function toggleFavorite(dishId) {
     favorites.push(dishId);
   }
   localStorage.setItem("aai_favorites", JSON.stringify(favorites));
-  applyFilters();
+  renderCurrentList();
+  renderFavoritesTab();
 }
 
-function renderDishes(dishes) {
+function createDishCard(dish) {
+  const isFav = favorites.includes(dish.id);
+  const card = document.createElement("article");
+  card.className = "dish-card";
+  card.innerHTML = `
+    <div class="dish-top">
+      <div>
+        <h3 class="dish-title">${getDishTitle(dish)}</h3>
+        <div class="dish-subtitle">${getDishSubtitle(dish)}</div>
+      </div>
+      <button class="fav-btn" type="button" aria-label="Favorite" data-id="${dish.id}">
+        ${isFav ? "❤️" : "🤍"}
+      </button>
+    </div>
+    <div class="dish-meta">
+      <span class="meta-pill">⏱️ ${dish.prepTime} ${t("minsUnit")}</span>
+      <span class="meta-pill">🌶️ ${dish.spice}</span>
+    </div>
+    <p><strong>${t("ingredientsLabel")}</strong> ${dish.ingredients.join(", ")}</p>
+    <p><strong>${t("pairLabel")}</strong> ${dish.pairWith.join(", ")}</p>
+    <div class="dish-tip">${t("tipLabel")} ${dish.tip}</div>
+    <button class="btn-primary select-dinner-btn" type="button" data-id="${dish.id}">${t("makeTonight")}</button>
+  `;
+
+  card.querySelector(".fav-btn").addEventListener("click", () => toggleFavorite(dish.id));
+  card.querySelector(".select-dinner-btn").addEventListener("click", () => setTonightPlan(dish));
+  return card;
+}
+
+function renderCurrentList() {
   dishesGrid.innerHTML = "";
-  if (dishes.length === 0) {
-    dishesGrid.innerHTML = `<p style="color: var(--muted);">No dishes match these filters. Try resetting!</p>`;
+  if (currentList.length === 0) {
+    moreWrap.classList.add("hidden");
+    dishesGrid.innerHTML = `<div class="empty-state"><p>${t("emptyFilter")}</p></div>`;
     return;
   }
 
-  dishes.forEach((dish) => {
-    const isFav = favorites.includes(dish.id);
-    const card = document.createElement("div");
-    card.className = "dish-card";
-    card.innerHTML = `
-      <div>
-        <div class="dish-top">
-          <div>
-            <h3>${dish.name}</h3>
-            <div class="dish-marathi">${dish.marathi}</div>
-          </div>
-          <button class="fav-btn" title="Save to Mom's Favorites" data-id="${dish.id}">
-            ${isFav ? "❤️" : "🤍"}
-          </button>
-        </div>
-        <div class="dish-meta">
-          <span class="meta-pill">⏱️ ${dish.prepTime} mins</span>
-          <span class="meta-pill">🌶️ ${dish.spice}</span>
-          <span class="meta-pill">${dish.category}</span>
-        </div>
-        <p class="dish-detail"><strong>Ingredients:</strong> ${dish.ingredients.join(", ")}</p>
-        <p class="dish-detail"><strong>Pair with:</strong> ${dish.pairWith.join(", ")}</p>
-        <div class="dish-tip">💡 <strong>Aai's Tip:</strong> ${dish.tip}</div>
-      </div>
-      <button class="select-dinner-btn" data-id="${dish.id}">✅ Make This Tonight</button>
-    `;
+  const slice = currentList.slice(pageOffset, pageOffset + 3);
+  slice.forEach((dish) => dishesGrid.appendChild(createDishCard(dish)));
 
-    card.querySelector(".fav-btn").addEventListener("click", () => toggleFavorite(dish.id));
-    card.querySelector(".select-dinner-btn").addEventListener("click", () => setTonightPlan(dish));
-    dishesGrid.appendChild(card);
-  });
+  if (currentList.length > 3) {
+    moreWrap.classList.remove("hidden");
+  } else {
+    moreWrap.classList.add("hidden");
+  }
+}
+
+function renderFavoritesTab() {
+  favoritesGrid.innerHTML = "";
+  const favDishes = MAHARASHTRIAN_DISHES.filter((d) => favorites.includes(d.id));
+  if (favDishes.length === 0) {
+    favoritesGrid.innerHTML = `<div class="empty-state"><p>${t("emptyFav")}</p></div>`;
+    return;
+  }
+  favDishes.forEach((dish) => favoritesGrid.appendChild(createDishCard(dish)));
 }
 
 function handleAskAI(customQuery) {
@@ -98,26 +240,31 @@ function handleAskAI(customQuery) {
   }
 
   const maxTime = timeFilter.value ? Number(timeFilter.value) : null;
-  const tag = tagFilter.value && tagFilter.value !== "favorites" ? tagFilter.value : null;
+  const tag = tagFilter.value || null;
 
   const { reply, picks } = askAaiAI(query, { maxTime, tag });
   aiResponseText.innerHTML = formatMarkdownBold(reply);
   aiResponseBox.classList.remove("hidden");
 
   if (picks.length > 0) {
-    resultsHeading.textContent = `AI Top Picks for "${query}"`;
-    renderDishes(picks);
+    resultsHeading.textContent = `${t("resultsAiPrefix")}: "${query}"`;
+    currentList = picks;
+    pageOffset = 0;
+    renderCurrentList();
   }
 }
 
 function handleSurpriseMe() {
   const { main, sides, greeting } = getTodaysSpecialThali();
+  const displayTitle = getDishTitle(main);
   aiResponseText.innerHTML = formatMarkdownBold(
-    `${greeting} How about **${main.name}** (${main.marathi})? It takes **${main.prepTime} mins** and pairs wonderfully with **${sides.join(", ")}**.`
+    `${greeting} **${displayTitle}** (${main.prepTime} ${t("minsUnit")}) — ${t("serveWithPrefix")} **${sides.join(", ")}**`
   );
   aiResponseBox.classList.remove("hidden");
-  resultsHeading.textContent = "Tonight's Surprise Pick";
-  renderDishes([main]);
+  resultsHeading.textContent = t("resultsSurprise");
+  currentList = [main];
+  pageOffset = 0;
+  renderCurrentList();
 }
 
 function applyFilters() {
@@ -128,17 +275,34 @@ function applyFilters() {
   if (maxTime) {
     filtered = filtered.filter((d) => d.prepTime <= maxTime);
   }
-  if (tag === "favorites") {
-    filtered = filtered.filter((d) => favorites.includes(d.id));
-  } else if (tag) {
+  if (tag) {
     filtered = filtered.filter((d) => d.tags.includes(tag));
   }
 
-  resultsHeading.textContent = `Maharashtrian Dinner Ideas (${filtered.length})`;
-  renderDishes(filtered);
+  resultsHeading.textContent = t("resultsToday");
+  currentList = filtered;
+  pageOffset = 0;
+  renderCurrentList();
+}
+
+function switchTab(tabName) {
+  currentTab = tabName;
+  document.querySelectorAll(".tab-view").forEach((el) => el.classList.add("hidden"));
+  document.getElementById(`tab-${tabName}`).classList.remove("hidden");
+  document.querySelectorAll(".nav-tab").forEach((btn) => {
+    btn.classList.toggle("active", btn.getAttribute("data-tab") === tabName);
+  });
+  if (tabName === "favorites") renderFavoritesTab();
+  window.scrollTo({ top: 0, behavior: "smooth" });
 }
 
 // Event Listeners
+langToggleBtn.addEventListener("click", () => {
+  currentLang = currentLang === "mr" ? "en" : "mr";
+  localStorage.setItem("aai_lang", currentLang);
+  applyLanguage();
+});
+
 askAiBtn.addEventListener("click", () => handleAskAI());
 aiQueryInput.addEventListener("keydown", (e) => {
   if (e.key === "Enter") handleAskAI();
@@ -148,7 +312,7 @@ surpriseBtn.addEventListener("click", handleSurpriseMe);
 document.querySelectorAll(".chip").forEach((chip) => {
   chip.addEventListener("click", () => {
     const q = chip.getAttribute("data-query");
-    aiQueryInput.value = q;
+    aiQueryInput.value = chip.getAttribute(`data-label-${currentLang}`).replace(/^[^\s]+\s/, "");
     handleAskAI(q);
   });
 });
@@ -163,12 +327,21 @@ resetFiltersBtn.addEventListener("click", () => {
   applyFilters();
 });
 
+showMoreBtn.addEventListener("click", () => {
+  pageOffset = pageOffset + 3 >= currentList.length ? 0 : pageOffset + 3;
+  renderCurrentList();
+});
+
 clearPlanBtn.addEventListener("click", () => {
   tonightPlan = null;
   localStorage.removeItem("aai_tonight_plan");
   renderTonightPlan();
 });
 
-// Initial render
-renderTonightPlan();
+document.querySelectorAll(".nav-tab").forEach((btn) => {
+  btn.addEventListener("click", () => switchTab(btn.getAttribute("data-tab")));
+});
+
+// Init
+applyLanguage();
 applyFilters();
