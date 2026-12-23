@@ -66,15 +66,17 @@ jobs:
           path: android/app/build/outputs/apk/debug/app-debug.apk
           if-no-files-found: error
 
-      - name: Publish APK to GitHub Release
+      - name: Publish APK to GitHub Release v1.0.1
         env:
           GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
         run: |
           cp android/app/build/outputs/apk/debug/app-debug.apk aai-dinner-planner.apk
-          if gh release view latest >/dev/null 2>&1; then
-            gh release upload latest aai-dinner-planner.apk --clobber
-          else
-            gh release create latest aai-dinner-planner.apk \
-              --title "Aai's Dinner Planner (Android APK)" \
-              --notes "Latest free Android APK for Aai's Dinner Planner (आईचा डिनर प्लॅनर)."
-          fi
+          for tag in v1.0.1 latest; do
+            if gh release view "$tag" >/dev/null 2>&1; then
+              gh release upload "$tag" aai-dinner-planner.apk --clobber
+            else
+              gh release create "$tag" aai-dinner-planner.apk \
+                --title "Aai's Dinner Planner $tag (Android APK)" \
+                --notes "Free Android APK for Aai's Dinner Planner (आईचा डिनर प्लॅनर) with modern Mom-friendly UI, offline Marathi recommender, and live Gemini AI."
+            fi
+          done

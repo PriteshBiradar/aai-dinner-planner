@@ -8,14 +8,15 @@ const UI_STRINGS = {
     planLabel: "✅ सोनूची मम्मी, आजच्या जेवणाचा बेत ठरला!",
     changeBtn: "बदला",
     askHeading: "आज काय बनवायचं?",
-    askSub: "साहित्य किंवा मूड लिहा — ३ झटपट पर्याय मिळतील.",
-    queryPlaceholder: "उदा. झटपट, बटाटा, भेंडी, उपवास, हलकं...",
-    askBtn: "सुचवा ✨",
+    askSub: "साहित्य बोला किंवा टाइप करा — झटपट ३ पर्याय मिळतील.",
+    queryPlaceholder: "उदा. झटपट, बटाटा, भेंडी, हलकं...",
+    askBtn: "✨ आजचे ३ पर्याय सुचवा",
     voiceBtn: "🎤 बोला",
     voiceListening: "🎙️ ऐकत आहे... मराठीत बोला",
     voiceUnsupported: "या ब्राउझरमध्ये आवाज ओळख उपलब्ध नाही — कृपया खाली टाइप करा.",
     voiceError: "आवाज ऐकू आला नाही — कृपया पुन्हा बोला किंवा टाइप करा.",
-    surpriseBtn: "🎲 मला सरप्राइज द्या",
+    surpriseBtn: "🎲 सरप्राइज द्या",
+    filterDrawerTitle: "🎛️ वेळ आणि प्रकार फिल्टर",
     timeLabel: "⏱️ वेळ:",
     tagLabel: "🍽️ प्रकार:",
     resetBtn: "रीसेट",
@@ -55,16 +56,16 @@ const UI_STRINGS = {
     hiddenRecent: "मागील ५ दिवसांत बनवलेले लपवले आहेत • पहा",
     showingRecent: "सर्व पदार्थ दिसत आहेत • ५ दिवसांतले लपवा",
     cookedRecentlyTag: "५ दिवसांत बनवला",
-    fridgeToggleBtn: "🥬 फ्रिजमध्ये काय आहे?",
-    fridgeHeading: "तुमच्याकडे असलेले साहित्य निवडा:",
-    fridgeClearBtn: "साफ करा",
-    fridgeSearchBtn: "🍳 या साहित्यातून ३ पदार्थ दाखवा",
+    fridgeToggleBtn: "🥬 फ्रिज तपासा",
+    fridgeHeading: "घरी असलेलं साहित्य निवडा:",
+    fridgeClearBtn: "साफ",
+    fridgeSearchBtn: "🍳 ३ पदार्थ शोधा",
     fridgePickFirst: "कृपया आधी फ्रिजमधील किमान १ साहित्य निवडा.",
     fridgeResults: "तुमच्या साहित्यानुसार ३ पर्याय",
     fridgeAllReady: "✅ सर्व मुख्य साहित्य घरी आहे!",
     fridgeMissingPrefix: "🛒 कमी साहित्य:",
-    upvasOff: "🙏 उपवास मोड: बंद",
-    upvasOn: "🙏 उपवास मोड: चालू (फक्त उपवास)",
+    upvasOff: "🙏 उपवास: बंद",
+    upvasOn: "🙏 उपवास: चालू",
     regenWeekBtn: "🔄 नवीन आठवडा बेत बनवा",
     swapBtn: "🔄 बदला",
     groceryHeading: "🛒 आठवड्याची किराणा यादी",
@@ -82,14 +83,15 @@ const UI_STRINGS = {
     planLabel: "✅ Sonu chi Mummy, tonight's dinner is set!",
     changeBtn: "Change",
     askHeading: "What's for dinner tonight?",
-    askSub: "Type an ingredient or mood — get 3 easy ideas.",
-    queryPlaceholder: "e.g. quick, batata, bhendi, upvas, light...",
-    askBtn: "Suggest ✨",
+    askSub: "Speak or type an ingredient — get 3 quick ideas.",
+    queryPlaceholder: "e.g. quick, batata, bhendi, light...",
+    askBtn: "✨ Suggest Top 3",
     voiceBtn: "🎤 Speak",
     voiceListening: "🎙️ Listening... please speak now",
     voiceUnsupported: "Voice input isn't supported here — please type below.",
     voiceError: "Could not hear clearly — try again or type below.",
     surpriseBtn: "🎲 Surprise Me",
+    filterDrawerTitle: "🎛️ Time & Style Filters",
     timeLabel: "⏱️ Time:",
     tagLabel: "🍽️ Style:",
     resetBtn: "Reset",
@@ -129,16 +131,16 @@ const UI_STRINGS = {
     hiddenRecent: "Hiding dishes cooked in last 5 days • Show all",
     showingRecent: "Showing all dishes • Hide last 5 days",
     cookedRecentlyTag: "Cooked recently",
-    fridgeToggleBtn: "🥬 What's in my fridge?",
+    fridgeToggleBtn: "🥬 Check Fridge",
     fridgeHeading: "Tap ingredients you have:",
     fridgeClearBtn: "Clear",
-    fridgeSearchBtn: "🍳 Show Top 3 Matches",
+    fridgeSearchBtn: "🍳 Find Top 3",
     fridgePickFirst: "Please tap at least 1 ingredient first.",
     fridgeResults: "Top 3 Matches for Your Fridge",
     fridgeAllReady: "✅ You have all ingredients!",
     fridgeMissingPrefix: "🛒 Missing:",
-    upvasOff: "🙏 Upvas Mode: OFF",
-    upvasOn: "🙏 Upvas Mode: ON (Fasting Only)",
+    upvasOff: "🙏 Upvas: OFF",
+    upvasOn: "🙏 Upvas: ON",
     regenWeekBtn: "🔄 New Week Plan",
     swapBtn: "🔄 Swap",
     groceryHeading: "🛒 Weekly Grocery List",
@@ -321,6 +323,7 @@ function applyLanguage() {
 
   document.getElementById("time-filter-label").textContent = t("timeLabel");
   document.getElementById("tag-filter-label").textContent = t("tagLabel");
+  document.getElementById("filter-drawer-title").textContent = t("filterDrawerTitle");
   resetFiltersBtn.textContent = t("resetBtn");
   showMoreBtn.textContent = t("showMore");
 
@@ -338,8 +341,8 @@ function applyLanguage() {
   fridgeClearBtn.textContent = t("fridgeClearBtn");
   fridgeSearchBtn.textContent = t("fridgeSearchBtn");
   updateUpvasUI();
-  renderFridgeGrid();
-  renderWeekTab();
+  if (!fridgePanel.classList.contains("hidden")) renderFridgeGrid();
+  if (currentTab === "week") renderWeekTab();
   updateResultsHeading();
 
   document.querySelectorAll(".chip").forEach((chip) => {
@@ -357,7 +360,7 @@ function applyLanguage() {
   renderTonightPlan();
   updateRecentToggleUI();
   renderCurrentList();
-  renderFavoritesTab();
+  if (currentTab === "favorites") renderFavoritesTab();
 }
 
 function buildWhatsAppUrl(dish) {
@@ -412,15 +415,17 @@ function createDishCard(dish) {
   const card = document.createElement("article");
   card.className = "dish-card";
   card.innerHTML = `
-    <img
-      class="dish-photo"
-      src="images/${dish.id}.webp"
-      width="320"
-      height="180"
-      loading="lazy"
-      decoding="async"
-      alt="${getDishTitle(dish)}"
-    />
+    <div class="dish-photo-wrap">
+      <img
+        class="dish-photo"
+        src="images/${dish.id}.webp"
+        width="320"
+        height="180"
+        loading="lazy"
+        decoding="async"
+        alt="${getDishTitle(dish)}"
+      />
+    </div>
     <div class="dish-top">
       <div>
         <h3 class="dish-title">${getDishTitle(dish)}</h3>
@@ -435,8 +440,7 @@ function createDishCard(dish) {
       <span class="meta-pill">⏱️ ${dish.prepTime} ${t("minsUnit")}</span>
       <span class="meta-pill">🌶️ ${dish.spice}</span>
     </div>
-    <p><strong>${t("ingredientsLabel")}</strong> ${dish.ingredients.join(", ")}</p>
-    <p><strong>${t("pairLabel")}</strong> ${dish.pairWith.join(", ")}</p>
+    <p class="dish-pair-line"><strong>${t("pairLabel")}</strong> ${dish.pairWith.join(", ")}</p>
     <div class="dish-tip">${t("tipLabel")} ${dish.tip}</div>
     <div class="card-actions">
       <button class="btn-outline view-steps-btn" type="button" data-id="${dish.id}">${t("viewStepsBtn")}</button>
