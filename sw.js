@@ -1,4 +1,4 @@
-const CACHE_NAME = "aai-dinner-v11";
+const CACHE_NAME = "aai-dinner-v12";
 const APP_SHELL = [
   "./",
   "./index.html",

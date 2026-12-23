@@ -331,7 +331,7 @@ function applyLanguage() {
   shareGroceryBtn.textContent = t("shareGroceryBtn");
   workerSummaryEl.textContent = t("workerSummary");
   saveWorkerBtn.textContent = t("workerSaveBtn");
-  workerUrlInput.value = localStorage.getItem("aai_worker_url") || "";
+  workerUrlInput.value = localStorage.getItem("aai_worker_url") || DEFAULT_WORKER_URL;
   document.getElementById("fav-heading").textContent = t("favHeading");
   fridgeToggleBtn.textContent = t("fridgeToggleBtn");
   fridgeHeading.textContent = t("fridgeHeading");

@@ -201,6 +201,7 @@ function getTodaysSpecialThali(pool = MAHARASHTRIAN_DISHES, lang = "mr") {
 
 // Client-side Daily Cache + Non-blocking Cloudflare Worker AI Caller (8s max)
 const AI_DAILY_CACHE_KEY = "aai_ai_daily_cache";
+const DEFAULT_WORKER_URL = "https://aai-dinner-ai-worker.priteshrajubiradar.workers.dev";
 
 function getTodayDateKey() {
   return new Date().toISOString().slice(0, 10);
@@ -228,7 +229,7 @@ function writeDailyAiCache(cacheKey, value) {
 }
 
 async function askCloudAIWithFallback(userQuery, options = {}) {
-  const workerUrl = (options.workerUrl || localStorage.getItem("aai_worker_url") || "").trim();
+  const workerUrl = (options.workerUrl || localStorage.getItem("aai_worker_url") || DEFAULT_WORKER_URL).trim();
   const lang = options.lang === "en" ? "en" : "mr";
   const pool = Array.isArray(options.pool) && options.pool.length > 0 ? options.pool : MAHARASHTRIAN_DISHES;
 
